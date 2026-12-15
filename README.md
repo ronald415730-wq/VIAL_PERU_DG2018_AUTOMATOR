@@ -4,6 +4,11 @@ Plugin .NET (C#) para **Autodesk Civil 3D** que automatiza el flujo de diseño v
 **Manual de Carreteras: Diseño Geométrico DG-2018 (Perú)**. Cubre todo el flujo: plantilla y estilos,
 topografía, alineamiento, rasante, corredor con subensamblajes `.pkt`, secciones y metrados.
 
+![Vista previa del formulario](docs/img/vista_previa_frmVialDG2018.png)
+
+*Vista previa aproximada (maqueta HTML con los mismos colores del tema): barra lateral con un color por módulo,
+tarjetas blancas, grillas con cabecera de color, registro oscuro con mensajes en verde/ámbar/rojo y barra de estado.*
+
 ## Arquitectura recomendada (resumen)
 
 **Una DLL .NET pura en C#, cargada con `NETLOAD`. No se recomienda una solución híbrida VBA + .NET.**

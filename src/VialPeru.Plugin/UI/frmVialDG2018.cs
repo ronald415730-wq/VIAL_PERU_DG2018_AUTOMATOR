@@ -41,6 +41,9 @@ namespace VialPeru.Plugin.UI
         private readonly ListBox lstLog = new ListBox { Dock = DockStyle.Fill, HorizontalScrollbar = true, Font = new Font("Consolas", 8.5f) };
         private readonly Button btnActualizarListas = Boton("Actualizar listas del dibujo");
         private readonly Button btnLimpiarLog = Boton("Limpiar registro");
+        private readonly ToolStripStatusLabel lblEstado = new ToolStripStatusLabel("Listo");
+        private readonly ToolStripProgressBar prgEstado = new ToolStripProgressBar { Width = 160 };
+        private readonly ToolStripStatusLabel lblDocumento = new ToolStripStatusLabel();
 
         // ------------------------- Pestaña 0 ---------------------------------
         private readonly TextBox txtPlantillaDwt = Texto();
@@ -203,18 +206,55 @@ namespace VialPeru.Plugin.UI
         public frmVialDG2018()
         {
             Text = "VIAL PERÚ DG-2018 AUTOMATOR - Civil 3D";
-            Size = new Size(1080, 820);
-            MinimumSize = new Size(900, 650);
+            Size = new Size(1320, 900);
+            MinimumSize = new Size(1050, 680);
             StartPosition = FormStartPosition.CenterScreen;
-            Font = new Font("Segoe UI", 9f);
+            AutoScaleMode = AutoScaleMode.Font;
+            Font = Tema.Fuente;
+            BackColor = Tema.Fondo;
+            ForeColor = Tema.Texto;
+            DoubleBuffered = true;
 
-            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 590 };
+            // ---- Zona central: pestañas (arriba) + registro (abajo)
+            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, BackColor = Tema.Fondo, SplitterWidth = 6 };
             split.Panel1.Controls.Add(tabPrincipal);
-            var pie = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true };
-            pie.Controls.AddRange(new Control[] { btnActualizarListas, btnLimpiarLog });
+            split.Panel1.Padding = new Padding(0);
+
+            // Cabecera del registro: barra oscura con título y botones
+            var cabLog = new Panel { Dock = DockStyle.Top, Height = 42, BackColor = Tema.Barra, Padding = new Padding(12, 5, 8, 5) };
+            var lblReg = new Label { Text = "🧾  REGISTRO DE OPERACIONES", Dock = DockStyle.Left, AutoSize = true, ForeColor = Color.White, Font = Tema.FuenteNegrita, Padding = new Padding(0, 8, 0, 0) };
+            var botonesLog = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Tema.Barra };
+            botonesLog.Controls.AddRange(new Control[] { btnActualizarListas, btnLimpiarLog });
+            cabLog.Controls.Add(botonesLog);
+            cabLog.Controls.Add(lblReg);
+            Tema.EstilizarBoton(btnActualizarListas, Color.FromArgb(37, 99, 235));
+            Tema.EstilizarBoton(btnLimpiarLog, Color.FromArgb(71, 85, 105));
+            btnActualizarListas.Text = "⟳  Actualizar listas del dibujo";
+            btnLimpiarLog.Text = "🗑  Limpiar";
+            Tema.EstilizarLog(lstLog);
+            split.Panel2.BackColor = Tema.LogFondo;
             split.Panel2.Controls.Add(lstLog);
-            split.Panel2.Controls.Add(pie);
+            split.Panel2.Controls.Add(cabLog);
+
+            // ---- Barra de estado inferior
+            var estado = new StatusStrip { BackColor = Tema.Barra, ForeColor = Color.White, SizingGrip = false, RenderMode = ToolStripRenderMode.System, Padding = new Padding(10, 0, 10, 0) };
+            lblEstado.ForeColor = Tema.Exito;
+            lblEstado.Font = Tema.FuenteNegrita;
+            prgEstado.Style = ProgressBarStyle.Marquee;
+            prgEstado.MarqueeAnimationSpeed = 30;
+            prgEstado.Visible = false;
+            lblDocumento.Spring = true;
+            lblDocumento.TextAlign = ContentAlignment.MiddleRight;
+            lblDocumento.ForeColor = Color.FromArgb(148, 163, 184);
+            estado.Items.AddRange(new ToolStripItem[] { lblEstado, prgEstado, lblDocumento });
+
+            // ---- Ensamblado: la zona central se agrega al frente para que ocupe el espacio libre
             Controls.Add(split);
+            Controls.Add(Tema.CrearBarraLateral(tabPrincipal));
+            Controls.Add(Tema.CrearEncabezado());
+            Controls.Add(estado);
+            split.BringToFront();
+            Shown += (s, e) => { split.SplitterDistance = Math.Max(300, split.Height - 190); };
 
             ConstruirTabPlantilla();
             ConstruirTabPuntos();
@@ -224,6 +264,7 @@ namespace VialPeru.Plugin.UI
             ConstruirTabSecciones();
             ConstruirTabMetrados();
             ConectarEventos();
+            AplicarTema();
 
             Log.Mensaje += AlRecibirLog;
             FormClosed += (s, e) => Log.Mensaje -= AlRecibirLog;
@@ -422,9 +463,6 @@ namespace VialPeru.Plugin.UI
             g.Seccion("Reporte consolidado");
             g.Par("Archivo Excel (.xlsx)", ConBoton(txtArchivoXlsx, btnExaminarXlsx));
             g.Par("", chkDibujarTablas);
-            btnReporte.BackColor = Color.FromArgb(31, 78, 120);
-            btnReporte.ForeColor = Color.White;
-            btnReporte.Font = new Font(Font, FontStyle.Bold);
             g.Botones(btnReporte);
             g.Ancho(lblResumen);
         }
@@ -685,6 +723,7 @@ namespace VialPeru.Plugin.UI
             if (AcApp.DocumentManager.MdiActiveDocument == null) { Log.Info("Abra un dibujo de Civil 3D primero."); return; }
             _ocupado = true;
             UseWaitCursor = true;
+            Estado($"⏳  {nombre}…", Tema.Alerta, trabajando: true);
             try
             {
                 AcApp.DocumentManager.ExecuteInCommandContextAsync(_ =>
@@ -693,8 +732,13 @@ namespace VialPeru.Plugin.UI
                     {
                         accion();
                         if (refrescar) ActualizarTodo();
+                        Estado($"✔  {nombre}: listo", Tema.Exito, trabajando: false);
                     }
-                    catch (Exception ex) { Log.Error(nombre, ex); }
+                    catch (Exception ex)
+                    {
+                        Log.Error(nombre, ex);
+                        Estado($"✖  {nombre}: error (vea el registro)", Tema.Peligro, trabajando: false);
+                    }
                     finally { _ocupado = false; UseWaitCursor = false; }
                     return Task.CompletedTask;
                 }, null);
@@ -703,7 +747,40 @@ namespace VialPeru.Plugin.UI
             {
                 _ocupado = false; UseWaitCursor = false;
                 Log.Error(nombre, ex);
+                Estado($"✖  {nombre}: error", Tema.Peligro, trabajando: false);
             }
+        }
+
+        /// <summary>Actualiza la barra de estado (texto, color, animación y nombre del dibujo activo).</summary>
+        private void Estado(string texto, Color color, bool trabajando)
+        {
+            if (IsDisposed) return;
+            lblEstado.Text = texto;
+            lblEstado.ForeColor = color;
+            prgEstado.Visible = trabajando;
+            try { lblDocumento.Text = "📄 " + System.IO.Path.GetFileName(AcApp.DocumentManager.MdiActiveDocument?.Name ?? "sin dibujo"); }
+            catch { lblDocumento.Text = ""; }
+        }
+
+        /// <summary>Aplica colores del módulo a cada pestaña y resalta los controles principales.</summary>
+        private void AplicarTema()
+        {
+            for (int i = 0; i < tabPrincipal.TabPages.Count; i++)
+                Tema.Aplicar(tabPrincipal.TabPages[i], Tema.Modulos[Math.Min(i, Tema.Modulos.Length - 1)].Acento);
+
+            // Etiquetas informativas como "tarjetas" de color suave
+            void Chip(Label l, Color c) { l.BackColor = Tema.Aclarar(c, 0.88); l.ForeColor = Tema.Oscurecer(c, 0.2); l.Padding = new Padding(10, 7, 10, 7); l.Margin = new Padding(0, 6, 0, 6); }
+            Chip(lblCriterios, Tema.Modulos[2].Acento);
+            Chip(lblKmin, Tema.Modulos[3].Acento);
+            Chip(lblResumen, Tema.Exito);
+
+            // Botón principal del reporte: grande y destacado
+            Tema.EstilizarBoton(btnReporte, Tema.Oscurecer(Tema.Modulos[6].Acento, 0.15));
+            btnReporte.Text = "📊  GENERAR REPORTE CONSOLIDADO  (1 clic)";
+            btnReporte.Font = new Font("Segoe UI", 11.5f, FontStyle.Bold);
+            btnReporte.MinimumSize = new Size(380, 48);
+
+            Estado("✔  Listo", Tema.Exito, trabajando: false);
         }
 
         private void AlRecibirLog(string linea)
@@ -774,6 +851,7 @@ namespace VialPeru.Plugin.UI
                 var esp = n.EspiralMinima(p.Velocidad, rmin, emax, p.AnchoCarril * p.CarrilesQueGiran);
                 double sa = n.Sobreancho(p.Velocidad, rmin, p.CarrilesTotales);
                 string aviso = p.Velocidad < vmin || p.Velocidad > vmax ? "  ⚠ VELOCIDAD FUERA DE RANGO" : "";
+                lblCriterios.ForeColor = aviso.Length > 0 ? Tema.Peligro : Tema.Oscurecer(Tema.Modulos[2].Acento, 0.2);
                 lblCriterios.Text = $"V permitida {vmin:0}-{vmax:0} km/h{aviso}  |  emáx {emax:0.#}%  |  Rmín {rmin:0} m  |  " +
                                     $"Le mín (Rmín) {esp.L:0} m  |  Sobreancho (Rmín) {sa:0.00} m";
             }
@@ -971,27 +1049,52 @@ namespace VialPeru.Plugin.UI
         private sealed class Grilla4
         {
             private readonly TableLayoutPanel _t;
+            private readonly Color _acento;
             private int _fila;
 
             public Grilla4(TabControl tabs, string titulo)
             {
-                var tp = new TabPage(titulo) { AutoScroll = true, Padding = new Padding(8) };
-                _t = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top, GrowStyle = TableLayoutPanelGrowStyle.AddRows };
-                _t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260));
+                var m = Tema.Modulos[Math.Min(tabs.TabPages.Count, Tema.Modulos.Length - 1)];
+                _acento = m.Acento;
+                var tp = new TabPage(titulo) { AutoScroll = true, Padding = new Padding(22, 16, 22, 16), BackColor = Tema.Fondo };
+
+                // Tarjeta blanca que contiene la grilla de controles
+                var tarjeta = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Tema.Tarjeta, Padding = new Padding(22, 14, 22, 20) };
+                tarjeta.Paint += (s, e) =>
+                {
+                    using var pen = new Pen(Tema.Borde);
+                    e.Graphics.DrawRectangle(pen, 0, 0, tarjeta.Width - 1, tarjeta.Height - 1);
+                    using var b = new SolidBrush(_acento);
+                    e.Graphics.FillRectangle(b, 0, 0, tarjeta.Width, 4);   // filete superior del color del módulo
+                };
+                _t = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top, GrowStyle = TableLayoutPanelGrowStyle.AddRows, BackColor = Tema.Tarjeta };
+                _t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 270));
                 _t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                tp.Controls.Add(_t);
+                tarjeta.Controls.Add(_t);
+
+                // Encabezado de la pestaña: icono + título grande + subtítulo
+                var cab = new Tema.DoubleBufferedPanel { Dock = DockStyle.Top, Height = 64, BackColor = Tema.Fondo };
+                cab.Paint += (s, e) =>
+                {
+                    var g = e.Graphics;
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using (var b = new SolidBrush(_acento)) g.FillEllipse(b, 0, 6, 46, 46);
+                    TextRenderer.DrawText(g, m.Icono, Tema.FuenteIcono, new Rectangle(0, 6, 46, 46), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    using var f1 = new Font("Segoe UI", 16f, FontStyle.Bold);
+                    TextRenderer.DrawText(g, m.Titulo, f1, new Point(58, 4), Tema.Texto);
+                    TextRenderer.DrawText(g, m.Subtitulo, Tema.Fuente, new Point(60, 34), Tema.TextoSuave);
+                };
+                tp.Controls.Add(tarjeta);
+                tp.Controls.Add(cab);
                 tabs.TabPages.Add(tp);
             }
 
-            public void Seccion(string t)
-            {
-                var l = new Label { Text = t, AutoSize = true, Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.FromArgb(31, 78, 120), Margin = new Padding(0, 12, 0, 4) };
-                Ancho(l);
-            }
+            public void Seccion(string t) => Ancho(Tema.Seccion(t, _acento));
 
             public void Par(string etiqueta, Control c)
             {
-                _t.Controls.Add(new Label { Text = etiqueta, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 6, 0) }, 0, _fila);
+                _t.Controls.Add(new Label { Text = etiqueta, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 8, 8, 0), ForeColor = Tema.TextoSuave, Font = Tema.FuenteNegrita }, 0, _fila);
+                c.Margin = new Padding(0, 4, 0, 4);
                 _t.Controls.Add(c, 1, _fila++);
             }
 
@@ -1009,7 +1112,7 @@ namespace VialPeru.Plugin.UI
                 c.Dock = DockStyle.None;
                 c.Height = alto;
                 c.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
-                c.Width = 980;
+                c.Width = 920;
                 Ancho(c);
             }
         }
