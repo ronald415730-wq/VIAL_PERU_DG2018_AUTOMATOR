@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Biblioteca de cálculo normativo DG-2018: sin dependencias de AutoCAD/Civil 3D,
+       así se puede probar con pruebas unitarias fuera de Civil 3D. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>VialPeru.Normativa</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="DG2018.json" LogicalName="VialPeru.Normativa.DG2018.json" />
+    <None Include="DG2018.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

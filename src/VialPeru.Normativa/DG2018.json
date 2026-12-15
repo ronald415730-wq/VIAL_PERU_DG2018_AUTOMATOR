@@ -1,0 +1,76 @@
+{
+  "_descripcion": "Parámetros del Manual de Carreteras: Diseño Geométrico DG-2018 (MTC - Perú) usados por VIAL_PERU_DG2018_AUTOMATOR. Este archivo se puede copiar junto a la DLL y editar sin recompilar: si existe 'DG2018.json' en la carpeta del plugin, tiene prioridad sobre la copia incrustada.",
+  "_advertencia": "Revise cada tabla contra la edición oficial del DG-2018 antes de usar el plugin en un expediente. Los campos marcados con _verificar deben contrastarse con el manual.",
+
+  "velocidadesDiseno": {
+    "_verificar": "Rangos de velocidad de diseño (km/h) por clasificación y orografía. Tabla 204.01 DG-2018.",
+    "AutopistaPrimeraClase":  { "Plano": [90, 130], "Ondulado": [80, 120], "Accidentado": [70, 100], "Escarpado": [60, 90] },
+    "AutopistaSegundaClase":  { "Plano": [80, 120], "Ondulado": [70, 110], "Accidentado": [60, 90],  "Escarpado": [50, 80] },
+    "CarreteraPrimeraClase":  { "Plano": [70, 100], "Ondulado": [60, 90],  "Accidentado": [50, 80],  "Escarpado": [40, 70] },
+    "CarreteraSegundaClase":  { "Plano": [60, 90],  "Ondulado": [50, 80],  "Accidentado": [40, 70],  "Escarpado": [30, 60] },
+    "CarreteraTerceraClase":  { "Plano": [50, 70],  "Ondulado": [40, 60],  "Accidentado": [30, 50],  "Escarpado": [30, 40] }
+  },
+
+  "peraltesMaximos": {
+    "_fuente": "Tabla 302.04 DG-2018: peralte máximo absoluto (%).",
+    "ZonaUrbana": 6.0,
+    "RuralPlanoOnduladoAccidentado": 8.0,
+    "RuralAccidentadoEscarpado": 12.0,
+    "RuralConPeligroHielo": 8.0
+  },
+
+  "friccionTransversalMaxima": {
+    "_fuente": "Coeficiente de fricción lateral máximo f por velocidad (km/h), usado en Rmin = V²/(127(e+f)).",
+    "20": 0.18, "30": 0.17, "40": 0.17, "50": 0.16, "60": 0.15, "70": 0.14,
+    "80": 0.14, "90": 0.13, "100": 0.12, "110": 0.11, "120": 0.09, "130": 0.08
+  },
+
+  "visibilidad": {
+    "_fuente": "Sección 205 DG-2018. Distancia de parada por fórmula: Dp = 0.278·V·tp + V²/(254·((a/9.81) ± i)).",
+    "tiempoPercepcionReaccion_s": 2.5,
+    "desaceleracion_m_s2": 3.4,
+    "_verificarAlturas": "Alturas de ojo y objeto (m) para K convexo. Con 1.08 / 0.60 se obtiene K = Dp²/658 y con 1.08 / 1.08, K = Da²/864.",
+    "alturaOjo_m": 1.08,
+    "alturaObjetoParada_m": 0.60,
+    "alturaObjetoAdelantamiento_m": 1.08,
+    "alturaFaros_m": 0.60,
+    "anguloHazFaros_grados": 1.0,
+    "_verificarAdelantamiento": "Distancia de visibilidad de adelantamiento Da (m) por velocidad, Tabla 205.04 DG-2018.",
+    "distanciaAdelantamiento": {
+      "30": 200, "40": 270, "50": 345, "60": 410, "70": 485, "80": 540,
+      "90": 615, "100": 670, "110": 730, "120": 775, "130": 815
+    }
+  },
+
+  "curvasVerticales": {
+    "_fuente": "Sección 303 DG-2018. K = L/A. Convexa: K = D²/(200(√h1+√h2)²). Cóncava: K = D²/(120 + 3.5·D).",
+    "longitudMinimaFactorVelocidad": 0.6
+  },
+
+  "espirales": {
+    "_verificar": "Variación de la aceleración centrífuga J (m/s³) por velocidad, Tabla 302.11 DG-2018. A²min = (V·R/(46.656·J))·(V²/R − 1.27·p).",
+    "variacionAceleracionJ": [
+      { "hastaVelocidad": 80, "J": 0.5 },
+      { "hastaVelocidad": 100, "J": 0.4 },
+      { "hastaVelocidad": 999, "J": 0.4 }
+    ],
+    "longitudMinimaAbsoluta_m": 30.0
+  },
+
+  "peralte": {
+    "_verificar": "Inclinación relativa máxima de la rampa de peralte (%) por velocidad, Tabla 304.05 DG-2018.",
+    "rampaMaxima": {
+      "20": 0.80, "30": 0.75, "40": 0.70, "50": 0.65, "60": 0.60, "70": 0.55,
+      "80": 0.50, "90": 0.47, "100": 0.44, "110": 0.41, "120": 0.38, "130": 0.35
+    },
+    "bombeoNormal": 2.0,
+    "fraccionTransicionEnTangente": 0.70,
+    "_fraccion": "En curvas circulares sin espiral, fracción de la longitud de transición del peralte ubicada en la tangente."
+  },
+
+  "sobreancho": {
+    "_fuente": "Sección 302.10 DG-2018: Sa = n(R − √(R² − L²)) + V/(10√R).",
+    "distanciaEjeDelanteroEjeTrasero_m": 7.30,
+    "minimoAplicable_m": 0.40
+  }
+}

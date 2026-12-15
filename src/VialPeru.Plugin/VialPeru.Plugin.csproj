@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    VIAL_PERU_DG2018_AUTOMATOR - Plugin .NET para Civil 3D.
+    Por defecto compila para Civil 3D 2026 (AutoCAD R25.1, .NET 8).
+    Civil 3D 2025: dotnet build -p:Civil3DVersion=2025
+    Civil 3D 2027 (.NET 10): dotnet build -p:Civil3DVersion=2027  (requiere SDK .NET 10)
+    Las DLL de Autodesk se usan solo como referencia (no se copian a la salida): en tiempo de
+    ejecución las carga Civil 3D.
+  -->
+  <PropertyGroup>
+    <Civil3DVersion Condition="'$(Civil3DVersion)' == ''">2026</Civil3DVersion>
+    <TargetFramework Condition="'$(Civil3DVersion)' != '2027'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(Civil3DVersion)' == '2027'">net10.0-windows</TargetFramework>
+    <UseWindowsForms Condition="'$(OS)' == 'Windows_NT'">true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>VialPeruDG2018</AssemblyName>
+    <RootNamespace>VialPeru.Plugin</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2025'"><AcadNet>25.0.1</AcadNet><C3dNet>13.7.1175</C3dNet></PropertyGroup>
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2026'"><AcadNet>25.1.0</AcadNet><C3dNet>13.8.1516</C3dNet></PropertyGroup>
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2027'"><AcadNet>26.0.0</AcadNet><C3dNet>13.9.628</C3dNet></PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadNet)" ExcludeAssets="runtime" />
+    <PackageReference Include="Civil3D.NET" Version="$(C3dNet)" ExcludeAssets="runtime" />
+    <!-- Exportación de reportes a Excel .xlsx sin necesitar Excel instalado -->
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+  </ItemGroup>
+
+  <!-- Solo fuera de Windows (verificación de compilación en Linux/CI): referencias de WinForms
+       desde el paquete de referencia, porque el SDK de Linux no trae Microsoft.NET.Sdk.WindowsDesktop. -->
+  <ItemGroup Condition="'$(OS)' != 'Windows_NT'">
+    <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[8.0.11]" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/System.Windows.Forms.dll" Private="false" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/System.Windows.Forms.Primitives.dll" Private="false" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/System.Drawing.Common.dll" Private="false" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/System.Drawing.dll" Private="false" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/PresentationCore.dll" Private="false" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/PresentationFramework.dll" Private="false" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/8.0.11/ref/net8.0/WindowsBase.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VialPeru.Normativa\VialPeru.Normativa.csproj" />
+  </ItemGroup>
+</Project>
