@@ -6,7 +6,7 @@
 ;  Resultado: instalador\salida\Instalar_BIM_ROMS_C3D.exe (no requiere administrador).
 ; =====================================================================================
 #define AppName "BIM_ROMS_C3D"
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 
 [Setup]
 AppId={{D51AAD31-93EE-469C-9C79-63FE913ECA66}
@@ -23,7 +23,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
-UninstallDisplayName=BIM_ROMS_C3D para Civil 3D
+UninstallDisplayName=BIM_ROMS para AutoCAD y Civil 3D 2024-2027
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -32,4 +32,4 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Source: "salida\BIM_ROMS_C3D.bundle\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Messages]
-spanish.FinishedLabel=BIM_ROMS_C3D quedó instalado. Abra Civil 3D 2025 o 2026: verá la pestaña de cinta BIM_ROMS_C3D.
+spanish.FinishedLabel=BIM_ROMS quedó instalado. Abra AutoCAD o Civil 3D 2024-2027: verá las pestañas BIM_ROMS Topografía y (en Civil 3D) BIM_ROMS_C3D.

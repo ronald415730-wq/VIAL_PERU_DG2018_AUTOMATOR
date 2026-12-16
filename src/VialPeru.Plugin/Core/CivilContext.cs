@@ -24,21 +24,6 @@ namespace VialPeru.Plugin.Core
         public override string ToString() => Nombre;
     }
 
-    public static class Log
-    {
-        /// <summary>El formulario se suscribe para mostrar el registro en su ListBox.</summary>
-        public static event Action<string> Mensaje;
-
-        public static void Info(string texto)
-        {
-            string linea = $"[{DateTime.Now:HH:mm:ss}] {texto}";
-            Mensaje?.Invoke(linea);
-            try { AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM_ROMS_C3D: " + texto); } catch { /* sin documento */ }
-        }
-
-        public static void Error(string contexto, Exception ex) => Info($"ERROR en {contexto}: {ex.Message}");
-    }
-
     public static class CivilContext
     {
         public static Document Doc => AcApp.DocumentManager.MdiActiveDocument

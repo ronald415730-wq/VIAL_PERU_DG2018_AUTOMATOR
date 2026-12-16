@@ -1,7 +1,8 @@
 # =====================================================================================
 #  Instalador de BIM_ROMS_C3D (BIM_ROMS · Ing. Ronald Muro Sandoval)
 #  Copia BIM_ROMS_C3D.bundle a %APPDATA%\Autodesk\ApplicationPlugins.
-#  Civil 3D 2025 / 2026 lo carga solo al iniciar y crea la pestaña de cinta BIM_ROMS_C3D.
+#  AutoCAD y Civil 3D 2024 a 2027 lo cargan solos al iniciar: pestaña y menú "BIM_ROMS Topografía"
+#  (AutoCAD y Civil 3D) y pestaña y menú "BIM_ROMS_C3D" (Civil 3D).
 #  No requiere permisos de administrador.
 # =====================================================================================
 $ErrorActionPreference = 'Stop'
@@ -11,7 +12,7 @@ $destino = Join-Path $plugins 'BIM_ROMS_C3D.bundle'
 
 Write-Host ''
 Write-Host '  ============================================' -ForegroundColor Cyan
-Write-Host '   BIM_ROMS_C3D  ·  Instalador para Civil 3D' -ForegroundColor Cyan
+Write-Host '   BIM_ROMS_C3D  ·  AutoCAD y Civil 3D 2024-2027' -ForegroundColor Cyan
 Write-Host '   BIM_ROMS · Ing. Ronald Muro Sandoval' -ForegroundColor Cyan
 Write-Host '  ============================================' -ForegroundColor Cyan
 Write-Host ''
@@ -44,10 +45,13 @@ Get-ChildItem -Path $destino -Recurse -File | Unblock-File
 Write-Host "  Instalado en: $destino" -ForegroundColor Green
 Write-Host ''
 Write-Host '  Siguiente paso:' -ForegroundColor White
-Write-Host '   1. Abra Civil 3D 2025 o 2026.'
-Write-Host '   2. Aparecerá la pestaña de cinta  BIM_ROMS_C3D  (y el menú BIM_ROMS_C3D si MENUBAR = 1).'
+Write-Host '   1. Abra AutoCAD o Civil 3D (2024, 2025, 2026 o 2027).'
+Write-Host '   2. AutoCAD y Civil 3D: pestaña y menú  BIM_ROMS Topografía  (menús con MENUBAR = 1).'
+Write-Host '      Civil 3D además: pestaña y menú  BIM_ROMS_C3D.'
 Write-Host '   3. La primera vez se pide la licencia BIM_ROMS.'
 Write-Host ''
 Write-Host '  IMPORTANTE: si antes cargaba BIM_ROMS_C3D.dll con APPLOAD (Startup Suite / Contenido),' -ForegroundColor Yellow
 Write-Host '  quítela de esa lista para que no se cargue dos veces.' -ForegroundColor Yellow
+Write-Host '  Si tiene otra app "BIM_ROMS Topografía" (LISP/VBA) con comandos TOPOPOLIG, POLIG, etc.,' -ForegroundColor Yellow
+Write-Host '  descárguela para que sus comandos no choquen con los nuevos.' -ForegroundColor Yellow
 Write-Host ''

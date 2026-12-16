@@ -181,7 +181,9 @@ namespace VialPeru.Plugin.Modules
                 {
                     t.TargetIds = new ObjectIdCollection(p.ObjetivosAncho.ToArray());
                     t.TargetToOption = SubassemblyTargetToOption.Nearest;
-                    t.UseSameSideTarget = true;
+#if !C3D2024
+                    t.UseSameSideTarget = true;   // propiedad nueva desde Civil 3D 2025
+#endif
                     ancho++;
                 }
             }

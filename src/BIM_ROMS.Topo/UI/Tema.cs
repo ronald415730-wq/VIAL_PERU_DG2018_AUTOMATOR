@@ -14,7 +14,7 @@ using System.Windows.Forms;
 namespace VialPeru.Plugin.UI
 {
     /// <summary>Datos visuales de cada pestaña (módulo).</summary>
-    internal sealed class EstiloModulo
+    public sealed class EstiloModulo
     {
         public string Icono { get; }
         public string Titulo { get; }
@@ -24,7 +24,7 @@ namespace VialPeru.Plugin.UI
         { Icono = icono; Titulo = titulo; Subtitulo = subtitulo; Acento = acento; }
     }
 
-    internal static class Tema
+    public static class Tema
     {
         // ------------------------------ Paleta ------------------------------
         public static readonly Color Fondo = Color.FromArgb(243, 245, 250);
@@ -53,6 +53,16 @@ namespace VialPeru.Plugin.UI
             new EstiloModulo("🏷", "Membretes BIM_ROMS",     "Módulo 7 · 20 estilos y atributos",  Color.FromArgb(79, 70, 229)),   // índigo
             new EstiloModulo("🗂", "Layouts y página",       "Módulo 8 · Auto-ajuste al membrete", Color.FromArgb(8, 145, 178)),   // cian
             new EstiloModulo("🖨", "Ploteo y PDF",           "Módulo 9 · PDF individual / multipágina", Color.FromArgb(220, 38, 38)), // rojo
+            new EstiloModulo("🧭", "Topografía BIM_ROMS",    "Módulo 10 · Poligonales, láminas, GNSS", Color.FromArgb(101, 163, 13)), // lima
+        };
+
+        /// <summary>Módulos de la ventana BIM_ROMS Topografía (AutoCAD y Civil 3D).</summary>
+        public static readonly EstiloModulo[] ModulosTopo =
+        {
+            new EstiloModulo("📐", "Poligonales y replanteo", "1 · Curvas, Bowditch, estación total", Color.FromArgb(220, 38, 38)),   // rojo
+            new EstiloModulo("🗺", "Cartografía y láminas",   "2 · Grilla UTM, norte, marco ISO",     Color.FromArgb(37, 99, 235)),   // azul
+            new EstiloModulo("🛰", "GNSS, KML y memorias",    "3 · CSV, colectora, Google Earth, Word", Color.FromArgb(5, 150, 105)), // esmeralda
+            new EstiloModulo("⚙", "Estilos y capas",          "Colores, textos y capas",             Color.FromArgb(124, 58, 237)),  // violeta
         };
 
         public static readonly Font Fuente = new Font("Segoe UI", 9.5f);
@@ -79,8 +89,11 @@ namespace VialPeru.Plugin.UI
         // =====================================================================
         //  Encabezado con degradado
         // =====================================================================
-        public static Panel CrearEncabezado()
+        public static Panel CrearEncabezado(string titulo = "BIM_ROMS_C3D  ·  Diseño vial DG-2018",
+            string subtitulo = "BIM_ROMS  ·  Ing. Ronald Muro Sandoval  —  Civil 3D · Manual DG-2018 (MTC Perú)",
+            string insignia = "BIM_ROMS · Civil 3D", string icono = "🛣", EstiloModulo[] modulos = null)
         {
+            var mods = modulos ?? Modulos;
             var p = new DoubleBufferedPanel { Dock = DockStyle.Top, Height = 74 };
             p.Paint += (s, e) =>
             {
@@ -92,18 +105,18 @@ namespace VialPeru.Plugin.UI
                 using (var lg = new LinearGradientBrush(r, Color.FromArgb(15, 23, 42), Color.FromArgb(30, 64, 175), LinearGradientMode.Horizontal))
                     g.FillRectangle(lg, r);
                 // franja de colores de los 7 módulos
-                int w = r.Width / Modulos.Length + 1;
-                for (int i = 0; i < Modulos.Length; i++)
-                    using (var b = new SolidBrush(Modulos[i].Acento)) g.FillRectangle(b, i * w, r.Bottom - 4, w, 4);
+                int w = r.Width / mods.Length + 1;
+                for (int i = 0; i < mods.Length; i++)
+                    using (var b = new SolidBrush(mods[i].Acento)) g.FillRectangle(b, i * w, r.Bottom - 4, w, 4);
                 using (var f1 = new Font("Segoe UI", 17f, FontStyle.Bold))
                 using (var f2 = new Font("Segoe UI", 9.5f))
                 {
-                    TextRenderer.DrawText(g, "🛣", FuenteIcono, new Point(18, 18), Color.White);
-                    TextRenderer.DrawText(g, "BIM_ROMS_C3D  ·  Diseño vial DG-2018", f1, new Point(56, 10), Color.White);
-                    TextRenderer.DrawText(g, "BIM_ROMS  ·  Ing. Ronald Muro Sandoval  —  Civil 3D · Manual DG-2018 (MTC Perú)", f2, new Point(59, 44), Color.FromArgb(191, 219, 254));
+                    TextRenderer.DrawText(g, icono, FuenteIcono, new Point(18, 18), Color.White);
+                    TextRenderer.DrawText(g, titulo, f1, new Point(56, 10), Color.White);
+                    TextRenderer.DrawText(g, subtitulo, f2, new Point(59, 44), Color.FromArgb(191, 219, 254));
                 }
                 // insignia a la derecha
-                string ins = "BIM_ROMS · Civil 3D";
+                string ins = insignia;
                 using (var fi = new Font("Segoe UI Semibold", 9f))
                 {
                     Size t = TextRenderer.MeasureText(ins, fi);
@@ -122,8 +135,9 @@ namespace VialPeru.Plugin.UI
         //  Barra lateral de navegación (reemplaza las pestañas del TabControl)
         // =====================================================================
         /// <summary>Oculta las pestañas nativas y devuelve una barra lateral oscura con un botón por módulo.</summary>
-        public static Panel CrearBarraLateral(TabControl tabs)
+        public static Panel CrearBarraLateral(TabControl tabs, EstiloModulo[] modulos = null, string pie = "BIM_ROMS_C3D  ·  Flujo 0 → 10")
         {
+            var mods = modulos ?? Modulos;
             // Truco estándar: pestañas planas de 1 px de alto = invisibles; el contenido sigue funcionando.
             tabs.Appearance = TabAppearance.FlatButtons;
             tabs.ItemSize = new Size(0, 1);
@@ -131,10 +145,10 @@ namespace VialPeru.Plugin.UI
 
             var barra = new DoubleBufferedPanel { Dock = DockStyle.Left, Width = 250, BackColor = Barra, AutoScroll = true };
             var items = new List<ItemNavegacion>();
-            for (int i = 0; i < Modulos.Length; i++)
+            for (int i = 0; i < mods.Length; i++)
             {
                 int indice = i;
-                var it = new ItemNavegacion(Modulos[i]) { Location = new Point(0, 10 + i * 56), Size = new Size(234, 54) };
+                var it = new ItemNavegacion(mods[i]) { Location = new Point(0, 10 + i * 56), Size = new Size(234, 54) };
                 it.Click += (s, e) => tabs.SelectedIndex = indice;
                 items.Add(it);
                 barra.Controls.Add(it);
@@ -146,13 +160,13 @@ namespace VialPeru.Plugin.UI
             barra.Paint += (s, e) =>
             {
                 using var f = new Font("Segoe UI", 8f);
-                TextRenderer.DrawText(e.Graphics, "BIM_ROMS_C3D  ·  Flujo 0 → 9", f, new Point(18, barra.Height - 26), Color.FromArgb(100, 116, 139));
+                TextRenderer.DrawText(e.Graphics, pie, f, new Point(18, barra.Height - 26), Color.FromArgb(100, 116, 139));
             };
             return barra;
         }
 
         /// <summary>Botón de la barra lateral: icono en círculo, título y subtítulo; resaltado con el color del módulo.</summary>
-        internal sealed class ItemNavegacion : Control
+        public sealed class ItemNavegacion : Control
         {
             private readonly EstiloModulo _m;
             private bool _sel, _hover;
@@ -331,7 +345,7 @@ namespace VialPeru.Plugin.UI
         }
 
         /// <summary>Panel con doble búfer para que los dibujos no parpadeen.</summary>
-        internal sealed class DoubleBufferedPanel : Panel
+        public sealed class DoubleBufferedPanel : Panel
         {
             public DoubleBufferedPanel()
             {

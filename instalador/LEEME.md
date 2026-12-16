@@ -1,37 +1,62 @@
-# BIM_ROMS_C3D · Instalador para Civil 3D 2025 / 2026
+# BIM_ROMS · Instalador para AutoCAD y Civil 3D 2024 / 2025 / 2026 / 2027
 
 BIM_ROMS · Ing. Ronald Muro Sandoval
 
 ## Instalar
 
-1. Cierre Civil 3D.
+1. Cierre AutoCAD y Civil 3D.
 2. Clic derecho en el ZIP → **Propiedades** → marque **Desbloquear** → **Aceptar**.
 3. Descomprima **todo** el ZIP.
 4. Doble clic en **`Instalar_BIM_ROMS_C3D.bat`**.
-5. Abra Civil 3D: aparecen la **pestaña de cinta BIM_ROMS_C3D** y el **menú desplegable BIM_ROMS_C3D**. Si no ve la barra de menús, escriba `MENUBAR` y luego `1`.
+5. Abra el programa:
+   - **AutoCAD y Civil 3D**: pestaña de cinta y menú **BIM_ROMS Topografía**.
+   - **Civil 3D** además: pestaña de cinta y menú **BIM_ROMS_C3D** (con el módulo 10 · Topografía).
+   - Si no ve la barra de menús, escriba `MENUBAR` y luego `1`.
 
-No hace falta NETLOAD, APPLOAD ni agregar ubicaciones de confianza. Si antes cargaba la DLL con APPLOAD (Startup Suite), quítela de esa lista.
+No hace falta NETLOAD, APPLOAD ni agregar ubicaciones de confianza. Si antes cargaba las DLL con APPLOAD (Startup Suite), quítelas de esa lista.
+Si usa otra aplicación "BIM_ROMS Topografía" (LISP o VBA) con los mismos nombres de comando, descárguela para evitar choques.
 
-## Dos formas de trabajar
+La licencia se pide la primera vez. La clave se escribe oculta y no se muestra en pantalla.
+
+## BIM_ROMS Topografía (AutoCAD y Civil 3D)
+
+| Menú | Comando | Qué hace |
+|---|---|---|
+| 1. Poligonales, Curvas y Replanteo | `TOPOPOLIG` | Suite Maestra Automática: una o varias poligonales abiertas o cerradas. Dibuja círculos achurados en los vértices (radio 0.30 o más, color a elección) y nombres en Arial Black. Pone cotas de distancia (solo texto) y cotas angulares internas en G-M-S. Agrega el achurado y el resumen de área, perímetro y hectáreas en el centro. Crea los cuadros en el modelo (lista horizontal o vertical) y el Excel. |
+| | `TRAZAPOL` | Trazar poligonal por azimut o rumbo y distancia |
+| | `POLIG` | Acotar poligonal y cuadro (sin achurado ni Excel) |
+| | `ACOTACURVA` | Acotar longitud de arco en curvas (R, L, Δ, cuerda) |
+| | `BOWDITCH` | Compensar poligonal por Bowditch: error, precisión, correcciones y cuadro |
+| | `REPLANTEO` | Planilla de replanteo con estación total: azimut, ángulo y distancia |
+| 2. Cartografía y Láminas ISO | `GRILLAUTM` | Grilla de coordenadas UTM |
+| | `NORTESC` | Norte geográfico y magnético, y escala gráfica |
+| | `LEYENDA` | Cuadro de leyenda de las capas |
+| | `MEMBRETE` | Marco ISO A0 a A4 con membrete CIP a escala |
+| | `AUTOLAYOUT` | Layout automático: papel ISO, marco y ventana a escala |
+| 3. GNSS, Google Earth y Memorias Word | `IMPORTCSV` | Importar puntos de campo (PNEZD, PENZD, ...): puntos COGO en Civil 3D, puntos con textos en AutoCAD |
+| | `EXPORTGNSS` | Exportar puntos para la colectora (PENZD, PNEZD o lat/lon) |
+| | `EXPORTKML` | Exportar poligonales y puntos a Google Earth |
+| | `MEMORIAWORD` | Memoria descriptiva Word con linderos, área y cuadro técnico |
+| Opciones | `BR_TOPO` | Ventana de opciones: colores, radios, textos, patrones, escala, datos del proyecto, colores de capas |
+
+Cuadro de datos técnicos: VÉRTICE · TRAMO · DISTANCIA · RUMBO (G-M-S) · AZIMUT · ÁNGULO · ESTE · NORTE (UTM). Cada elemento va en su capa BR-TOPO-*, BR-CARTO-* o BR-PTO-*, con su color.
+
+## BIM_ROMS_C3D (Civil 3D)
 
 | Opción | Cómo |
 |---|---|
 | **Ventana completa** | Botón **Abrir BIM_ROMS_C3D** de la cinta, o el comando `BIM_ROMS_C3D` / `BRC3D` |
-| **Cinta y menú** | Un panel por módulo (0 a 9): botón para abrir esa pestaña, acciones directas y la lista **Todas las acciones** |
-
-Cada acción de la cinta usa los datos y opciones que tenga esa pestaña del formulario. Por ejemplo, el alineamiento elegido o la velocidad de diseño.
-
-## Comandos
+| **Cinta y menú** | Un panel por módulo (0 a 10): botón para abrir esa pestaña, acciones directas y la lista de acciones |
 
 | Comando | Qué hace |
 |---|---|
 | `BIM_ROMS_C3D`, `BRC3D` | Abre la ventana completa |
-| `BR_PLANTILLA`, `BR_PUNTOS`, `BR_ALINEAMIENTO`, `BR_PERFIL`, `BR_CORREDOR`, `BR_SECCIONES`, `BR_METRADOS`, `BR_MEMBRETES`, `BR_LAYOUTS`, `BR_PLOTEO` | Abre la pestaña 0 a 9 |
+| `BR_PLANTILLA` … `BR_PLOTEO` | Abre la pestaña 0 a 9 |
 | `BR_ACCION` | Ejecuta una acción por el nombre de su botón (p. ej. `BR_ACCION btnCrearTin`) |
 | `PLOTMEMB` | Abre la pestaña de membretes |
 | `BIM_ROMS_LICENCIA` | Activa o renueva la licencia |
-| `BR_CINTA` | Vuelve a crear la pestaña de cinta y el menú |
+| `BR_CINTA`, `BR_TOPO_CINTA` | Vuelven a crear las pestañas de cinta y los menús |
 
 ## Desinstalar
 
-Doble clic en **`Desinstalar_BIM_ROMS_C3D.bat`**. La licencia se conserva.
+Doble clic en **`Desinstalar_BIM_ROMS_C3D.bat`**. La licencia y las opciones se conservan.

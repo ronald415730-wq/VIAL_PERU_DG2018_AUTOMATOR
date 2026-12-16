@@ -5,7 +5,6 @@
 //  Antes de abrir el formulario se comprueba la licencia BIM_ROMS.
 // =====================================================================================
 using System;
-using System.Windows.Forms;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using VialPeru.Plugin.Core;
@@ -29,6 +28,13 @@ namespace VialPeru.Plugin
                     "\nBIM_ROMS_C3D cargado (" + Licencia.Empresa + " · " + Licencia.Autor + "). Use la pestaña de cinta BIM_ROMS_C3D o escriba BIM_ROMS_C3D.");
             }
             catch { /* Civil 3D aún iniciando */ }
+            // BIM_ROMS_Topo.dll (topografía) se carga junto con BIM_ROMS_C3D si no se cargó con NETLOAD o el instalador
+            try
+            {
+                var topo = typeof(Topo.TopoApp).Assembly;
+                if (!ExtensionLoader.IsLoaded(topo.Location)) ExtensionLoader.Load(topo.Location);
+            }
+            catch (System.Exception ex) { Log.Error("Carga de BIM_ROMS_Topo", ex); }
             try { CintaBIMROMS.Inicializar(); }
             catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
         }
@@ -108,7 +114,7 @@ namespace VialPeru.Plugin
             if (_formulario != null && !_formulario.IsDisposed) _formulario.EjecutarAccion(boton);
         }
 
-        /// <summary>Punto único de los botones de la cinta: APP, LIC, CINTA, TAB:n o BTN:campo.</summary>
+        /// <summary>Punto único de los botones de la cinta: APP, LIC, CINTA, TAB:n, BTN:campo, TOPO o CMD:comando.</summary>
         internal static void Despachar(string parametro)
         {
             try
@@ -118,24 +124,15 @@ namespace VialPeru.Plugin
                 else if (parametro == "CINTA") CintaBIMROMS.Crear();
                 else if (parametro.StartsWith("TAB:", StringComparison.Ordinal)) AbrirEnPestana(int.Parse(parametro.Substring(4), System.Globalization.CultureInfo.InvariantCulture));
                 else if (parametro.StartsWith("BTN:", StringComparison.Ordinal)) EjecutarAccion(parametro.Substring(4));
+                else if (parametro == "TOPO") Topo.ComandosTopo.AbrirVentana(0);
+                else if (parametro.StartsWith("CMD:", StringComparison.Ordinal)) CintaTopo.Enviar(parametro.Substring(4));
             }
             catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
         }
 
-        /// <summary>Muestra la ventana de activación de la licencia BIM_ROMS.</summary>
-        [CommandMethod("BIM_ROMS_LICENCIA", CommandFlags.Session)]
-        public static void ActivarLicencia()
-        {
-            using var f = new frmLicencia(Licencia.Estado().Mensaje);
-            AcApp.ShowModalDialog(f);
-        }
+        /// <summary>Ventana de activación de la licencia (el comando BIM_ROMS_LICENCIA está en BIM_ROMS_Topo).</summary>
+        public static void ActivarLicencia() => LicenciaUI.Mostrar();
 
-        private static bool LicenciaValida()
-        {
-            var e = Licencia.Estado();
-            if (e.Valida) return true;
-            using var f = new frmLicencia(e.Mensaje);
-            return AcApp.ShowModalDialog(f) == DialogResult.OK && Licencia.Estado().Valida;
-        }
+        private static bool LicenciaValida() => LicenciaUI.Comprobar();
     }
 }

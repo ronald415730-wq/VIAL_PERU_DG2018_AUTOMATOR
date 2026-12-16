@@ -47,10 +47,26 @@ namespace VialPeru.Plugin.Core
             int sep = clave.LastIndexOf('_');
             if (sep <= 0) return 0;
             string codigo = clave.Substring(0, sep);
-            string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("BIM_ROMS|clave|" + codigo))).ToLowerInvariant();
-            if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(HashCodigo))) return 0;
+            if (!IgualesTiempoConstante(Sha256Hex("BIM_ROMS|clave|" + codigo), HashCodigo)) return 0;
             return int.TryParse(clave.Substring(sep + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int m)
                    && m >= 1 && m <= MesesMaximo ? m : 0;
+        }
+
+        private static string Sha256Hex(string texto)
+        {
+            using var sha = SHA256.Create();   // compatible con .NET Framework 4.8 (Civil 3D 2024) y .NET 8/10
+            var sb = new StringBuilder();
+            foreach (byte b in sha.ComputeHash(Encoding.UTF8.GetBytes(texto))) sb.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+
+        /// <summary>Comparación sin cortocircuito (no revela cuántos caracteres coinciden).</summary>
+        private static bool IgualesTiempoConstante(string a, string b)
+        {
+            if (a.Length != b.Length) return false;
+            int d = 0;
+            for (int i = 0; i < a.Length; i++) d |= a[i] ^ b[i];
+            return d == 0;
         }
 
         /// <summary>Activa la licencia: vence a los N meses de hoy. Devuelve el estado resultante.</summary>
@@ -96,8 +112,8 @@ namespace VialPeru.Plugin.Core
 
         private static string Firma(string datos)
         {
-            using var sha = SHA256.Create();
-            return Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(Sal + "|" + datos + "|" + Sal)));
+            // Hexadecimal en MAYÚSCULAS (igual que Convert.ToHexString) para que las licencias ya activadas sigan valiendo
+            return Sha256Hex(Sal + "|" + datos + "|" + Sal).ToUpperInvariant();
         }
     }
 }

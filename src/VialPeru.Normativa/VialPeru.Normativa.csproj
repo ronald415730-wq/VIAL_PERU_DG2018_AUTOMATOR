@@ -2,11 +2,16 @@
   <!-- Biblioteca de cálculo normativo DG-2018: sin dependencias de AutoCAD/Civil 3D,
        así se puede probar con pruebas unitarias fuera de Civil 3D. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- netstandard2.0: Civil 3D 2024 (.NET Framework 4.8); net8.0: Civil 3D 2025-2027 y pruebas -->
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
     <RootNamespace>VialPeru.Normativa</RootNamespace>
   </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <Compile Include="..\Compat\Polyfills.cs" Link="Compat\Polyfills.cs" />
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="DG2018.json" LogicalName="VialPeru.Normativa.DG2018.json" />
     <None Include="DG2018.json" CopyToOutputDirectory="PreserveNewest" />

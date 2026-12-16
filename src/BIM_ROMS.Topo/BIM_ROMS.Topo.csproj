@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    BIM_ROMS_Topo - Topografía, cartografía, GNSS y memorias para AutoCAD y Civil 3D (2024 a 2027).
+    Solo usa la API de AutoCAD: funciona en AutoCAD "puro" y en Civil 3D.
+    También contiene la licencia BIM_ROMS, el tema visual y el registro que usa BIM_ROMS_C3D.
+    Versiones: ver ../Directory.Build.props  (dotnet build -p:Civil3DVersion=2024|2025|2026|2027)
+  -->
+  <PropertyGroup>
+    <AssemblyName>BIM_ROMS_Topo</AssemblyName>
+    <RootNamespace>VialPeru.Plugin</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadNet)" ExcludeAssets="runtime" />
+    <!-- Excel .xlsx y Word .docx sin Office instalado -->
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VialPeru.Normativa\VialPeru.Normativa.csproj" />
+  </ItemGroup>
+</Project>

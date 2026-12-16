@@ -13,16 +13,7 @@ using System.Linq;
 using Autodesk.Windows;
 using VialPeru.Plugin.UI;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
-using Brushes = System.Windows.Media.Brushes;
-using DrawingVisual = System.Windows.Media.DrawingVisual;
-using FontFamily = System.Windows.Media.FontFamily;
-using FormattedText = System.Windows.Media.FormattedText;
 using ImageSource = System.Windows.Media.ImageSource;
-using PixelFormats = System.Windows.Media.PixelFormats;
-using RenderTargetBitmap = System.Windows.Media.Imaging.RenderTargetBitmap;
-using SolidColorBrush = System.Windows.Media.SolidColorBrush;
-using Typeface = System.Windows.Media.Typeface;
-using WColor = System.Windows.Media.Color;
 using WOrientation = System.Windows.Controls.Orientation;
 
 namespace VialPeru.Plugin.Core
@@ -82,6 +73,7 @@ namespace VialPeru.Plugin.Core
             var tab = new RibbonTab { Title = "BIM_ROMS_C3D", Id = IdTab, Name = "BIM_ROMS_C3D" };
             tab.Panels.Add(PanelAplicacion());
             foreach (var m in CatalogoAcciones.Modulos) tab.Panels.Add(PanelModulo(m));
+            tab.Panels.Add(PanelTopografia());
             cinta.Tabs.Add(tab);
         }
 
@@ -99,6 +91,28 @@ namespace VialPeru.Plugin.Core
             fila.Items.Add(new RibbonRowBreak());
             fila.Items.Add(Pequeno("Recrear cinta y menú", "CINTA", "Vuelve a crear esta pestaña y el menú. Comando: BR_CINTA", Icono(color, "↻", 16)));
             src.Items.Add(fila);
+            return new RibbonPanel { Source = src };
+        }
+
+        /// <summary>Módulo 10: BIM_ROMS Topografía (los 15 comandos de BIM_ROMS_Topo en una lista desplegable).</summary>
+        private static RibbonPanel PanelTopografia()
+        {
+            var color = Tema.Modulos[10].Acento;
+            var src = new RibbonPanelSource { Title = "10 · Topografía", Id = IdTab + "_P10" };
+            src.Items.Add(Grande("Topografía\nBIM_ROMS", "TOPO", "Ventana BIM_ROMS Topografía (también es su propia pestaña de cinta). Comando: BR_TOPO",
+                Icono(color, "10", 32), Icono(color, "10", 16)));
+            src.Items.Add(Grande("Suite\nMaestra", "CMD:TOPOPOLIG", "Suite Maestra Automática de poligonales. Comando: TOPOPOLIG",
+                Icono(color, "TP", 32), Icono(color, "TP", 16)));
+            var lista = new RibbonSplitButton
+            {
+                Text = "Comandos", ShowText = true, ShowImage = true, Size = RibbonItemSize.Large, Orientation = WOrientation.Vertical,
+                LargeImage = Icono(Tema.Oscurecer(color, 0.25), "≡", 32), Image = Icono(Tema.Oscurecer(color, 0.25), "≡", 16),
+                IsSplit = false, ListStyle = RibbonSplitButtonListStyle.List,
+            };
+            foreach (var g in Topo.CatalogoTopo.Grupos)
+                foreach (var c in g.Comandos)
+                    lista.Items.Add(Pequeno(c.TextoMenu, "CMD:" + c.Comando, c.Ayuda, Icono(color, g.Indice.ToString(CultureInfo.InvariantCulture), 16)));
+            src.Items.Add(lista);
             return new RibbonPanel { Source = src };
         }
 
@@ -182,25 +196,7 @@ namespace VialPeru.Plugin.Core
                 CommandHandler = Manejador,
             };
 
-        /// <summary>Icono cuadrado redondeado del color del módulo con un texto blanco centrado.</summary>
-        private static ImageSource Icono(System.Drawing.Color c, string texto, int px)
-        {
-            var dv = new DrawingVisual();
-            using (var dc = dv.RenderOpen())
-            {
-                var fondo = new SolidColorBrush(WColor.FromRgb(c.R, c.G, c.B));
-                dc.DrawRoundedRectangle(fondo, null, new System.Windows.Rect(0, 0, px, px), px * 0.22, px * 0.22);
-                double tam = px * (texto.Length > 1 ? 0.48 : 0.62);
-                var ft = new FormattedText(texto, CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
-                    new Typeface(new FontFamily("Segoe UI"), System.Windows.FontStyles.Normal, System.Windows.FontWeights.Bold, System.Windows.FontStretches.Normal),
-                    tam, Brushes.White, 1.0);
-                dc.DrawText(ft, new System.Windows.Point((px - ft.Width) / 2, (px - ft.Height) / 2));
-            }
-            var bmp = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(dv);
-            bmp.Freeze();
-            return bmp;
-        }
+        private static ImageSource Icono(System.Drawing.Color c, string texto, int px) => IconosCinta.Crear(c, texto, px);
 
         /// <summary>Recibe los clics de la cinta (contexto de aplicación, hilo de la interfaz).</summary>
         private sealed class ManejadorCinta : System.Windows.Input.ICommand
@@ -243,6 +239,13 @@ namespace VialPeru.Plugin.Core
                 sub.AddSeparator((int)sub.Count);
                 foreach (var a in m.Acciones)
                     sub.AddMenuItem((int)sub.Count, a.Texto, cancelar + "_BR_ACCION " + a.Boton + " ");
+            }
+            dynamic topo = menu.AddSubMenu((int)menu.Count, "&10. Topografía BIM_ROMS");
+            topo.AddMenuItem((int)topo.Count, "Ventana BIM_ROMS Topografía (BR_TOPO)", cancelar + "_BR_TOPO ");
+            foreach (var g in Topo.CatalogoTopo.Grupos)
+            {
+                topo.AddSeparator((int)topo.Count);
+                foreach (var c in g.Comandos) topo.AddMenuItem((int)topo.Count, $"{g.Indice}. {c.TextoMenu}", cancelar + "_" + c.Comando + " ");
             }
             menu.AddSeparator((int)menu.Count);
             menu.AddMenuItem((int)menu.Count, "Licencia BIM_ROMS…", cancelar + "_BIM_ROMS_LICENCIA ");

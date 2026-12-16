@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================================
-#  Empaqueta el instalador de BIM_ROMS_C3D (Civil 3D 2025 + 2026 en un solo bundle).
+#  Empaqueta el instalador BIM_ROMS: AutoCAD y Civil 3D 2024, 2025, 2026 y 2027 en un solo bundle.
 #  Uso:  bash instalador/empaquetar.sh
 #  Resultado: instalador/salida/BIM_ROMS_C3D_Instalador.zip
 # =====================================================================================
@@ -10,24 +10,20 @@ INS="$RAIZ/instalador"
 SAL="$INS/salida"
 PAQ="$SAL/BIM_ROMS_C3D_Instalador"
 BUNDLE="$PAQ/BIM_ROMS_C3D.bundle"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
 
 rm -rf "$SAL"
 mkdir -p "$BUNDLE/Contents"
 
-compilar() {   # $1 = versión de Civil 3D
+compilar() {   # $1 = versión de AutoCAD / Civil 3D (2024, 2025, 2026 o 2027)
   local v="$1"
-  # Copia limpia del código para que cada versión tenga su propia carpeta obj/
-  rm -rf "$TMP/src-$v"; cp -r "$RAIZ/src" "$TMP/src-$v"
-  rm -rf "$TMP/src-$v"/*/bin "$TMP/src-$v"/*/obj
-  dotnet build "$TMP/src-$v/VialPeru.Plugin/VialPeru.Plugin.csproj" -c Release -p:Civil3DVersion="$v" -v q -nologo
+  # Cada versión compila en su propia carpeta (obj/<v>, bin/Release/<v>): ver src/Directory.Build.props
+  dotnet build "$RAIZ/src/VialPeru.Plugin/VialPeru.Plugin.csproj" -c Release -p:Civil3DVersion="$v" -v q -nologo
   mkdir -p "$BUNDLE/Contents/$v"
-  cp "$TMP/src-$v/VialPeru.Plugin/bin/Release/net8.0-windows/"* "$BUNDLE/Contents/$v/"
+  # La salida de BIM_ROMS_C3D incluye BIM_ROMS_Topo.dll y todas las dependencias
+  cp "$RAIZ/src/VialPeru.Plugin/bin/Release/$v/"* "$BUNDLE/Contents/$v/"
   rm -f "$BUNDLE/Contents/$v/"*.pdb
 }
-compilar 2025
-compilar 2026
+for v in 2024 2025 2026 2027; do compilar "$v"; done
 
 cp "$INS/PackageContents.xml" "$BUNDLE/"
 cp "$INS/LEEME.md" "$BUNDLE/Contents/LEEME.md"

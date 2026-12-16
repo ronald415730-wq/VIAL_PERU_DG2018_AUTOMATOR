@@ -1,5 +1,6 @@
 // =====================================================================================
 //  frmLicencia - Activación de la licencia BIM_ROMS (se muestra si no hay licencia válida)
+//  La clave se escribe oculta (••••) y no se puede copiar del cuadro.
 // =====================================================================================
 using System;
 using System.Drawing;
@@ -10,12 +11,12 @@ namespace VialPeru.Plugin.UI
 {
     public sealed class frmLicencia : Form
     {
-        private readonly TextBox txtClave = new TextBox { Width = 300, Font = new Font("Consolas", 11f) };
+        private readonly TextBox txtClave = new TextBox { Width = 300, Font = new Font("Consolas", 11f), UseSystemPasswordChar = true, ShortcutsEnabled = false };
         private readonly Label lblEstado = new Label { AutoSize = false, Width = 420, Height = 40 };
 
         public frmLicencia(string motivo)
         {
-            Text = "BIM_ROMS_C3D - Activar licencia";
+            Text = "BIM_ROMS - Activar licencia";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -27,7 +28,7 @@ namespace VialPeru.Plugin.UI
             cab.Paint += (s, e) =>
             {
                 using var f1 = new Font("Segoe UI", 15f, FontStyle.Bold);
-                TextRenderer.DrawText(e.Graphics, "BIM_ROMS_C3D", f1, new Point(16, 8), Color.White);
+                TextRenderer.DrawText(e.Graphics, "BIM_ROMS", f1, new Point(16, 8), Color.White);
                 TextRenderer.DrawText(e.Graphics, Licencia.Empresa + " · " + Licencia.Autor, Tema.Fuente, new Point(18, 38), Color.FromArgb(191, 219, 254));
             };
 
@@ -58,11 +59,13 @@ namespace VialPeru.Plugin.UI
             btnActivar.Click += (s, e) =>
             {
                 var r = Licencia.Activar(txtClave.Text);
+                if (!r.Valida) { txtClave.SelectAll(); txtClave.Focus(); }
                 lblEstado.ForeColor = r.Valida ? Tema.Exito : Tema.Peligro;
                 lblEstado.Text = r.Mensaje;
                 if (r.Valida)
                 {
-                    MessageBox.Show(this, r.Mensaje, "BIM_ROMS_C3D", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, r.Mensaje, "BIM_ROMS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    txtClave.Clear();
                     DialogResult = DialogResult.OK;
                     Close();
                 }

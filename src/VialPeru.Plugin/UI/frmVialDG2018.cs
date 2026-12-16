@@ -409,6 +409,7 @@ namespace VialPeru.Plugin.UI
             ConstruirTabMembretes();
             ConstruirTabPagina();
             ConstruirTabPloteo();
+            ConstruirTabTopografia();
             ConectarEventos();
             ConectarEventosPloteo();
             AplicarTema();
@@ -781,6 +782,30 @@ namespace VialPeru.Plugin.UI
             g.Par("Guardar como", Juntar(txtNombrePS, btnGuardarPS));
             g.Seccion("Resultado");
             g.Ancho(lstResultadosPag);
+        }
+
+        /// <summary>Pestaña 10: lanzador de los 15 comandos de BIM_ROMS Topografía (BIM_ROMS_Topo.dll).</summary>
+        private void ConstruirTabTopografia()
+        {
+            var g = new Grilla4(tabPrincipal, "10 · Topografía BIM_ROMS");
+            var abrir = Boton("🧭  Abrir ventana BIM_ROMS Topografía (opciones, colores y capas)");
+            abrir.Click += (s, e) => Topo.ComandosTopo.AbrirVentana(0);
+            g.Botones(abrir);
+            foreach (var grupo in Topo.CatalogoTopo.Grupos)
+            {
+                g.Seccion($"{grupo.Indice}. {grupo.Titulo}");
+                foreach (var c in grupo.Comandos)
+                {
+                    var b = Boton("▶  " + c.TextoMenu);
+                    b.MinimumSize = new Size(380, 32);
+                    string cmd = c.Comando;
+                    b.Click += (s, e) => { try { Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView(); } catch { } CintaTopo.Enviar(cmd); };
+                    var l = new Label { Text = c.Ayuda, AutoSize = true, MaximumSize = new Size(560, 0), ForeColor = Tema.TextoSuave, Margin = new Padding(0, 8, 0, 0) };
+                    var f = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+                    f.Controls.Add(b); f.Controls.Add(l);
+                    g.Ancho(f);
+                }
+            }
         }
 
         private void ConstruirTabPloteo()
