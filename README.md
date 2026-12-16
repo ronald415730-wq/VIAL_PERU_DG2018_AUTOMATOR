@@ -124,7 +124,24 @@ Salida: `src/VialPeru.Plugin/bin/Release/net8.0-windows/`. Copie **toda la carpe
 - *Crear alineamiento de recorrido* (picando puntos, sin curvas) y *Etiquetar curvas a lo largo del recorrido*:
   cada curva que cruza el recorrido recibe su elevación con el estilo mayor/menor elegido.
 
+**Membretes, layouts y ploteo (pestañas 7, 8 y 9) — sistema BIM_ROMS Ploteo y membretes integrado**
+- Comando directo: `PLOTMEMB` abre BIM_ROMS_C3D en la pestaña de membretes.
+- **7 · Membretes**: 20 estilos BIM_ROMS (cajetín derecho, franja inferior, franja vertical; doble marco,
+  zonas, logo BIM_ROMS y tabla de revisiones) para 15 formatos (ISO A4–A0, ANSI A–E, ARCH A–E), horizontal o
+  vertical, en mm a escala 1:1. Catálogo visual, bloques del dibujo o de una plantilla .dwg/.dwt externa,
+  bloques dinámicos (tamaño y orientación), 10 atributos (PROYECTO, PLANO, LAMINA, ESCALA, FECHA, DIBUJO,
+  REVISO, APROBO, CODIGO, UBICACION), numeración automática 01/NN, ventana gráfica en el área útil,
+  crear layouts numerados y *Sincronizar TODOS los layouts*.
+- **8 · Layouts y página**: auto-ajuste de cada layout a su membrete (trazador, papel exacto o el menor donde
+  cabe, rotación, área de trazado, escala 1:1 o ajustada, centrado/desfase, CTB, grosores, espacio papel al
+  final, ventanas sombreadas) y configuraciones de página guardadas (aplicar / guardar).
+- **9 · Ploteo y PDF**: CTB/STB masivo, PDF individual (nombre por layout, lámina, dibujo-layout o
+  lámina-plano), PDF multipágina con `.dsd` + `-PUBLISH` (400 a 2400 dpi, sello de trazado), impresión
+  directa con copias y transparencias.
+
 **Limitaciones conocidas**
+- El PDF multipágina necesita el dibujo guardado y se ejecuta al terminar la operación (PUBLISH en la línea
+  de comandos).
 - Nada de esto se ha probado aún dentro de Civil 3D (solo compila y pasan las pruebas de la normativa).
 - El texto de la banda de corte/relleno depende del contenido del estilo de banda elegido (debe mostrar la
   diferencia de cotas entre Perfil 1 y Perfil 2).

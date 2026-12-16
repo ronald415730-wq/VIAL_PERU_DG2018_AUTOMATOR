@@ -58,6 +58,14 @@ namespace VialPeru.Plugin
         public static void AliasAnterior() => AbrirFormulario();
 
         /// <summary>Muestra la ventana de activación de la licencia BIM_ROMS.</summary>
+        /// <summary>Abre BIM_ROMS_C3D directamente en la pestaña de membretes (mismo comando del sistema VBA).</summary>
+        [CommandMethod("PLOTMEMB", CommandFlags.Session)]
+        public static void PloteoMembretes()
+        {
+            AbrirFormulario();
+            if (_formulario != null && !_formulario.IsDisposed) _formulario.IrAPestana(7);
+        }
+
         [CommandMethod("BIM_ROMS_LICENCIA", CommandFlags.Session)]
         public static void ActivarLicencia()
         {

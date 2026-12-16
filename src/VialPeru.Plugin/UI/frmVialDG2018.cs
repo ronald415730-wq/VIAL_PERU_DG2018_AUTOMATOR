@@ -6,6 +6,7 @@
 //  aunque el formulario sea no modal.
 //  Pestañas:  0 Plantilla y estilos | 1 Puntos y superficie | 2 Alineamiento DG-2018
 //             3 Perfil y rasante    | 4 Ensamblaje y corredor | 5 Secciones | 6 Metrados
+//             7 Membretes BIM_ROMS  | 8 Layouts y página      | 9 Ploteo y PDF
 // =====================================================================================
 using System;
 using System.Collections.Generic;
@@ -263,6 +264,83 @@ namespace VialPeru.Plugin.UI
         private readonly Button btnReporte = Boton("REPORTE CONSOLIDADO (1 clic)");
         private readonly Label lblResumen = new Label { AutoSize = true, ForeColor = Color.DarkGreen, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
 
+        // ------------------------- Pestaña 7 (membretes) ----------------------
+        private readonly CheckedListBox clbLayMbt = ListaLayouts();
+        private readonly Button btnTodosMbt = Boton("Todos"), btnNingunoMbt = Boton("Ninguno"), btnRefrescarLay = Boton("⟳ Refrescar layouts");
+        private readonly TextBox txtPrefijoLay = Texto("LAMINA");
+        private readonly NumericUpDown numCantLay = Numero(1, 200, 5, 0);
+        private readonly Button btnCrearLayouts = Boton("Crear layouts");
+        private readonly RadioButton rbMbtPrograma = new RadioButton { Text = "20 estilos BIM_ROMS", Checked = true, AutoSize = true };
+        private readonly RadioButton rbMbtDibujo = new RadioButton { Text = "Bloque del dibujo", AutoSize = true };
+        private readonly RadioButton rbMbtPlantilla = new RadioButton { Text = "Plantilla externa .dwg/.dwt", AutoSize = true };
+        private readonly ComboBox cboEstiloMbt = Combo(true);
+        private readonly ComboBox cboFormatoMbt = Combo(true);
+        private readonly RadioButton rbHojaH = new RadioButton { Text = "Horizontal", Checked = true, AutoSize = true };
+        private readonly RadioButton rbHojaV = new RadioButton { Text = "Vertical", AutoSize = true };
+        private readonly CheckBox chkRegenerarMbt = Check("Regenerar si ya existe", false);
+        private readonly Button btnGenerar20 = Boton("Generar los 20 estilos (formato elegido)");
+        private readonly Button btnCatalogoMbt = Boton("Insertar catálogo en el modelo");
+        private readonly ComboBox cboBloqueDibujo = Combo(true);
+        private readonly Button btnRefrescarBloques = Boton("⟳ Bloques");
+        private readonly TextBox txtPlantillaMbt = Texto();
+        private readonly Button btnExaminarPlantillaMbt = Boton("...");
+        private readonly ComboBox cboBloquePlantilla = Combo(true);
+        private readonly Button btnLeerPlantilla = Boton("Leer bloques de la plantilla");
+        private readonly Dictionary<string, TextBox> txtAtr = new Dictionary<string, TextBox>();
+        private readonly CheckBox chkLaminaAuto = Check("Numerar LÁMINA automáticamente (01/NN)", true);
+        private readonly CheckBox chkReemplazarMbt = Check("Reemplazar membretes existentes", true);
+        private readonly CheckBox chkViewportMbt = Check("Crear ventana gráfica en el área útil", true);
+        private readonly CheckBox chkAjustarAlInsertar = Check("Ajustar la página al insertar", true);
+        private readonly Button btnInsertarMbt = Boton("Insertar membrete en los layouts marcados");
+        private readonly Button btnSincronizarMbt = Boton("Sincronizar TODOS los layouts");
+
+        // ------------------------- Pestaña 8 (layouts y página) ---------------
+        private readonly CheckedListBox clbLayPag = ListaLayouts();
+        private readonly Button btnTodosPag = Boton("Todos"), btnNingunoPag = Boton("Ninguno");
+        private readonly ComboBox cboTrazador = Combo(true);
+        private readonly CheckBox chkPapelAuto = Check("Papel automático según el membrete", true);
+        private readonly ComboBox cboPapel = Combo(true);
+        private readonly ComboBox cboCTB = Combo(true);
+        private readonly ComboBox cboAreaPlot = Combo(true);
+        private readonly CheckBox chkEscala11 = Check("Escala 1:1 (si no, ajustar al papel)", true);
+        private readonly CheckBox chkCentrarPlot = Check("Centrar el trazado", true);
+        private readonly NumericUpDown numOffX = Numero(-1000, 1000, 0, 2), numOffY = Numero(-1000, 1000, 0, 2);
+        private readonly ComboBox cboOrientacion = Combo(true);
+        private readonly CheckBox chkInvertida = Check("Trazar al revés (180°)", false);
+        private readonly CheckBox chkPlotStyles = Check("Trazar con estilos de trazado", true);
+        private readonly CheckBox chkLineweights = Check("Trazar grosores de línea", true);
+        private readonly CheckBox chkScaleLw = Check("Escalar grosores de línea", false);
+        private readonly CheckBox chkPapelAlFinal = Check("Trazar el espacio papel al final", true);
+        private readonly CheckBox chkOcultarPapel = Check("Ocultar objetos del espacio papel", false);
+        private readonly ComboBox cboShade = Combo(true);
+        private readonly Button btnAjustarLayouts = Boton("Ajustar páginas al membrete");
+        private readonly ComboBox cboPageSetup = Combo(true);
+        private readonly Button btnAplicarPS = Boton("Aplicar configuración de página");
+        private readonly TextBox txtNombrePS = Texto("BIM_ROMS PDF");
+        private readonly Button btnGuardarPS = Boton("Guardar desde el primer layout marcado");
+        private readonly ListBox lstResultadosPag = new ListBox { Width = 900, Height = 150, HorizontalScrollbar = true };
+
+        // ------------------------- Pestaña 9 (ploteo y PDF) -------------------
+        private readonly CheckedListBox clbLayPlot = ListaLayouts();
+        private readonly Button btnTodosPlot = Boton("Todos"), btnNingunoPlot = Boton("Ninguno");
+        private readonly ComboBox cboCTBPlot = Combo(true);
+        private readonly Button btnAsignarCTB = Boton("Asignar CTB/STB a los layouts marcados");
+        private readonly RadioButton rbPdfIndividual = new RadioButton { Text = "PDF individual (uno por layout)", Checked = true, AutoSize = true };
+        private readonly RadioButton rbPdfGrupal = new RadioButton { Text = "PDF multipágina (PUBLISH)", AutoSize = true };
+        private readonly RadioButton rbImpresora = new RadioButton { Text = "Imprimir en el trazador", AutoSize = true };
+        private readonly TextBox txtCarpetaSalida = Texto();
+        private readonly Button btnExaminarCarpeta = Boton("...");
+        private readonly ComboBox cboNombrePdf = Combo(true);
+        private readonly TextBox txtNombreGrupal = Texto("PLANOS");
+        private readonly ComboBox cboCalidad = Combo(true);
+        private readonly NumericUpDown numCopias = Numero(1, 99, 1, 0);
+        private readonly CheckBox chkSello = Check("Sello de trazado", false);
+        private readonly CheckBox chkSobrescribir = Check("Sobrescribir PDF existentes", true);
+        private readonly CheckBox chkTransparencia = Check("Trazar transparencias", false);
+        private readonly CheckBox chkConfigAntes = Check("Ajustar la página (pestaña 8) antes de trazar", true);
+        private readonly CheckBox chkAbrirCarpeta = Check("Abrir la carpeta al terminar", true);
+        private readonly Button btnPlotear = Boton("🖨  PLOTEAR");
+
         // =====================================================================
         public frmVialDG2018()
         {
@@ -328,7 +406,11 @@ namespace VialPeru.Plugin.UI
             ConstruirTabCorredor();
             ConstruirTabSecciones();
             ConstruirTabMetrados();
+            ConstruirTabMembretes();
+            ConstruirTabPagina();
+            ConstruirTabPloteo();
             ConectarEventos();
+            ConectarEventosPloteo();
             AplicarTema();
 
             Log.Mensaje += AlRecibirLog;
@@ -625,6 +707,335 @@ namespace VialPeru.Plugin.UI
         // =====================================================================
         //  Eventos
         // =====================================================================
+
+        private void ConstruirTabMembretes()
+        {
+            cboEstiloMbt.Items.AddRange(modMembretes.Estilos.Cast<object>().ToArray());
+            cboEstiloMbt.SelectedIndex = 6;    // E07 Ingeniería vial completo
+            cboFormatoMbt.Items.AddRange(modMembretes.Formatos);
+            cboFormatoMbt.SelectedItem = "ISO A1";
+
+            var g = new Grilla4(tabPrincipal, "7 · Membretes BIM_ROMS");
+            g.Seccion("Layouts (presentaciones)");
+            g.Par("Layouts", clbLayMbt);
+            g.Botones(btnTodosMbt, btnNingunoMbt, btnRefrescarLay);
+            g.Par("Crear layouts nuevos", Juntar(txtPrefijoLay, numCantLay, btnCrearLayouts));
+            g.Seccion("Origen del membrete");
+            g.Par("Origen", Juntar(rbMbtPrograma, rbMbtDibujo, rbMbtPlantilla));
+            g.Par("Estilo (20 BIM_ROMS)", cboEstiloMbt);
+            g.Par("Formato de hoja", cboFormatoMbt);
+            g.Par("Orientación", Juntar(rbHojaH, rbHojaV, chkRegenerarMbt));
+            g.Botones(btnGenerar20, btnCatalogoMbt);
+            g.Par("Bloque del dibujo", Juntar(cboBloqueDibujo, btnRefrescarBloques));
+            g.Par("Plantilla externa", ConBoton(txtPlantillaMbt, btnExaminarPlantillaMbt));
+            g.Par("Bloque de la plantilla", Juntar(cboBloquePlantilla, btnLeerPlantilla));
+            g.Seccion("Datos del membrete (atributos)");
+            string[] etiquetas = { "Proyecto", "Plano", "Lámina", "Escala", "Fecha", "Dibujó", "Revisó", "Aprobó", "Código", "Ubicación" };
+            for (int i = 0; i < modMembretes.Tags.Length; i++)
+            {
+                var t = Texto(modMembretes.Tags[i] switch
+                {
+                    "FECHA" => DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    "ESCALA" => "INDICADA",
+                    "DIBUJO" => "BIM_ROMS",
+                    _ => ""
+                });
+                t.Width = 460;
+                txtAtr[modMembretes.Tags[i]] = t;
+                g.Par(etiquetas[i], t);
+            }
+            g.Par("", chkLaminaAuto);
+            g.Par("", Juntar(chkReemplazarMbt, chkViewportMbt, chkAjustarAlInsertar));
+            g.Botones(btnInsertarMbt, btnSincronizarMbt);
+        }
+
+        private void ConstruirTabPagina()
+        {
+            cboAreaPlot.Items.AddRange(new object[] { "Layout", "Extensión", "Ventana del membrete", "Pantalla" });
+            cboAreaPlot.SelectedIndex = 2;
+            cboOrientacion.Items.AddRange(new object[] { "Automática (según membrete)", "Horizontal", "Vertical" });
+            cboOrientacion.SelectedIndex = 0;
+            cboShade.Items.AddRange(new object[] { "Como se muestra", "Estructura alámbrica", "Oculto", "Modelizado" });
+            cboShade.SelectedIndex = 0;
+            cboPapel.Enabled = false;
+
+            var g = new Grilla4(tabPrincipal, "8 · Layouts y página");
+            g.Seccion("Layouts a configurar");
+            g.Par("Layouts", clbLayPag);
+            g.Botones(btnTodosPag, btnNingunoPag);
+            g.Seccion("Configuración de página (auto-ajuste al membrete)");
+            g.Par("Trazador (.pc3)", cboTrazador);
+            g.Par("", chkPapelAuto);
+            g.Par("Tamaño de papel", cboPapel);
+            g.Par("Tabla de estilos (CTB/STB)", cboCTB);
+            g.Par("Área de trazado", cboAreaPlot);
+            g.Par("", Juntar(chkEscala11, chkCentrarPlot));
+            g.Par("Desfase X / Y (si no se centra)", Juntar(numOffX, numOffY));
+            g.Par("Orientación", Juntar(cboOrientacion, chkInvertida));
+            g.Par("Opciones de trazado", Juntar(chkPlotStyles, chkLineweights, chkScaleLw));
+            g.Par("", Juntar(chkPapelAlFinal, chkOcultarPapel));
+            g.Par("Ventanas sombreadas", cboShade);
+            g.Botones(btnAjustarLayouts);
+            g.Seccion("Configuraciones de página guardadas (page setups)");
+            g.Par("Configuración", Juntar(cboPageSetup, btnAplicarPS));
+            g.Par("Guardar como", Juntar(txtNombrePS, btnGuardarPS));
+            g.Seccion("Resultado");
+            g.Ancho(lstResultadosPag);
+        }
+
+        private void ConstruirTabPloteo()
+        {
+            cboNombrePdf.Items.AddRange(new object[] { "Nombre del layout", "Atributo LÁMINA", "Dibujo - layout", "Lámina - plano" });
+            cboNombrePdf.SelectedIndex = 3;
+            cboCalidad.Items.AddRange(new object[] { "400 dpi (borrador)", "600 dpi", "1200 dpi (recomendado)", "2400 dpi (máxima)" });
+            cboCalidad.SelectedIndex = 2;
+            txtCarpetaSalida.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BIM_ROMS_PDF");
+            txtCarpetaSalida.Width = 460;
+
+            var g = new Grilla4(tabPrincipal, "9 · Ploteo y PDF");
+            g.Seccion("Layouts a trazar");
+            g.Par("Layouts", clbLayPlot);
+            g.Botones(btnTodosPlot, btnNingunoPlot);
+            g.Seccion("Tabla de estilos masiva");
+            g.Par("CTB / STB", Juntar(cboCTBPlot, btnAsignarCTB));
+            g.Seccion("Salida");
+            g.Par("Tipo de salida", Juntar(rbPdfIndividual, rbPdfGrupal, rbImpresora));
+            g.Par("Carpeta de salida", ConBoton(txtCarpetaSalida, btnExaminarCarpeta));
+            g.Par("Nombre de cada PDF", cboNombrePdf);
+            g.Par("Nombre del PDF multipágina", txtNombreGrupal);
+            g.Par("Calidad (multipágina)", cboCalidad);
+            g.Par("Copias (impresora)", numCopias);
+            g.Par("", Juntar(chkSello, chkSobrescribir, chkTransparencia));
+            g.Par("", Juntar(chkConfigAntes, chkAbrirCarpeta));
+            g.Ancho(Nota("El PDF multipágina usa PUBLISH: necesita el dibujo guardado y se ejecuta cuando termina la operación (la línea de comandos muestra el avance)."));
+            g.Botones(btnPlotear);
+        }
+
+        private void ConectarEventosPloteo()
+        {
+            void Marcar(CheckedListBox l, bool v) { for (int i = 0; i < l.Items.Count; i++) l.SetItemChecked(i, v); }
+            btnTodosMbt.Click += (s, e) => Marcar(clbLayMbt, true);
+            btnNingunoMbt.Click += (s, e) => Marcar(clbLayMbt, false);
+            btnTodosPag.Click += (s, e) => Marcar(clbLayPag, true);
+            btnNingunoPag.Click += (s, e) => Marcar(clbLayPag, false);
+            btnTodosPlot.Click += (s, e) => Marcar(clbLayPlot, true);
+            btnNingunoPlot.Click += (s, e) => Marcar(clbLayPlot, false);
+            btnRefrescarLay.Click += (s, e) => Ejecutar("Refrescar layouts", RefrescarPloteo, refrescar: false);
+            btnCrearLayouts.Click += (s, e) => Ejecutar("Crear layouts", () =>
+            {
+                modLayoutsPloteo.CrearLayouts(txtPrefijoLay.Text, (int)numCantLay.Value);
+                RefrescarPloteo();
+            }, refrescar: false);
+            btnGenerar20.Click += (s, e) => Ejecutar("Generar 20 membretes", () =>
+            {
+                modMembretes.GenerarLos20(cboFormatoMbt.Text, rbHojaH.Checked, chkRegenerarMbt.Checked);
+                RefrescarPloteo();
+            }, refrescar: false);
+            btnCatalogoMbt.Click += (s, e) => Ejecutar("Catálogo de membretes", () => modMembretes.InsertarCatalogo(), refrescar: false);
+            btnRefrescarBloques.Click += (s, e) => Ejecutar("Bloques", RefrescarPloteo, refrescar: false);
+            btnExaminarPlantillaMbt.Click += (s, e) => Examinar(txtPlantillaMbt, "Dibujos y plantillas (*.dwg;*.dwt)|*.dwg;*.dwt", false);
+            btnLeerPlantilla.Click += (s, e) =>
+            {
+                try
+                {
+                    RequiereArchivo(txtPlantillaMbt.Text);
+                    Rellenar(cboBloquePlantilla, modMembretes.BloquesDePlantilla(txtPlantillaMbt.Text).Cast<object>());
+                    rbMbtPlantilla.Checked = true;
+                    Log.Info($"{cboBloquePlantilla.Items.Count} bloques con atributos en la plantilla.");
+                }
+                catch (Exception ex) { Log.Error("Leer plantilla", ex); }
+            };
+            btnInsertarMbt.Click += (s, e) => Ejecutar("Insertar membretes", () =>
+            {
+                var lay = Marcados(clbLayMbt);
+                var (bloque, formato, hz) = BloqueElegido();
+                var r = modLayoutsPloteo.InsertarMembretes(lay, bloque, formato, hz, chkReemplazarMbt.Checked, ValoresAtributos(),
+                    chkLaminaAuto.Checked, chkViewportMbt.Checked, chkAjustarAlInsertar.Checked ? OpcionesPag() : null);
+                modLayoutsPloteo.AplicarTransparencia(chkTransparencia.Checked);
+                MostrarResultados(r);
+                CivilContext.Ed.Regen();
+            }, refrescar: false);
+            btnSincronizarMbt.Click += (s, e) =>
+            {
+                if (MessageBox.Show(this, "Se revisarán TODOS los layouts: se inserta el membrete donde falte, se actualizan los atributos y se ajusta la página.\n¿Continuar?",
+                    "BIM_ROMS_C3D", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                Ejecutar("Sincronizar layouts", () =>
+                {
+                    var r = modLayoutsPloteo.SincronizarTodos(BloqueElegido, ValoresAtributos(), chkLaminaAuto.Checked, chkViewportMbt.Checked, OpcionesPag());
+                    modLayoutsPloteo.AplicarTransparencia(chkTransparencia.Checked);
+                    MostrarResultados(r);
+                    CivilContext.Ed.Regen();
+                }, refrescar: false);
+            };
+
+            // ---- Pestaña 8
+            cboTrazador.SelectedIndexChanged += (s, e) => { if (!chkPapelAuto.Checked) RefrescarPapeles(); };
+            chkPapelAuto.CheckedChanged += (s, e) => { cboPapel.Enabled = !chkPapelAuto.Checked; if (cboPapel.Enabled) RefrescarPapeles(); };
+            chkCentrarPlot.CheckedChanged += (s, e) => numOffX.Enabled = numOffY.Enabled = !chkCentrarPlot.Checked;
+            numOffX.Enabled = numOffY.Enabled = false;
+            btnAjustarLayouts.Click += (s, e) => Ejecutar("Ajustar páginas", () =>
+            {
+                MostrarResultados(modLayoutsPloteo.AplicarConfiguracion(Marcados(clbLayPag), OpcionesPag()));
+                CivilContext.Ed.Regen();
+            }, refrescar: false);
+            btnAplicarPS.Click += (s, e) => Ejecutar("Aplicar page setup", () =>
+            {
+                if (string.IsNullOrWhiteSpace(cboPageSetup.Text)) throw new InvalidOperationException("Elija una configuración de página.");
+                modLayoutsPloteo.AplicarPageSetup(Marcados(clbLayPag), cboPageSetup.Text);
+            }, refrescar: false);
+            btnGuardarPS.Click += (s, e) => Ejecutar("Guardar page setup", () =>
+            {
+                modLayoutsPloteo.GuardarPageSetup(Marcados(clbLayPag)[0], txtNombrePS.Text.Trim());
+                RefrescarPloteo();
+            }, refrescar: false);
+
+            // ---- Pestaña 9
+            btnAsignarCTB.Click += (s, e) => Ejecutar("Asignar CTB", () =>
+            {
+                if (string.IsNullOrWhiteSpace(cboCTBPlot.Text)) throw new InvalidOperationException("Elija una tabla de estilos.");
+                modLayoutsPloteo.AsignarCTB(Marcados(clbLayPlot), cboCTBPlot.Text);
+            }, refrescar: false);
+            btnExaminarCarpeta.Click += (s, e) =>
+            {
+                using var d = new FolderBrowserDialog { SelectedPath = txtCarpetaSalida.Text, ShowNewFolderButton = true };
+                if (d.ShowDialog(this) == DialogResult.OK) txtCarpetaSalida.Text = d.SelectedPath;
+            };
+            btnPlotear.Click += (s, e) => Ejecutar("Plotear", () =>
+            {
+                var lay = Marcados(clbLayPlot);
+                if (chkConfigAntes.Checked) MostrarResultados(modLayoutsPloteo.AplicarConfiguracion(lay, OpcionesPag()));
+                modLayoutsPloteo.AplicarTransparencia(chkTransparencia.Checked);
+                string carpeta = txtCarpetaSalida.Text.Trim();
+                if (rbPdfGrupal.Checked)
+                {
+                    int dpi = new[] { 400, 600, 1200, 2400 }[Math.Max(0, cboCalidad.SelectedIndex)];
+                    string nombre = string.Join("_", txtNombreGrupal.Text.Split(Path.GetInvalidFileNameChars())).Trim();
+                    if (nombre.Length == 0) nombre = "PLANOS";
+                    if (modLayoutsPloteo.PublicarGrupal(lay, Path.Combine(carpeta, nombre + ".pdf"), dpi, chkSello.Checked) && chkAbrirCarpeta.Checked)
+                        AbrirCarpeta(carpeta);
+                }
+                else
+                {
+                    int n = modLayoutsPloteo.PlotearIndividual(lay, carpeta, (NombrePdf)Math.Max(0, cboNombrePdf.SelectedIndex),
+                        rbImpresora.Checked, (int)numCopias.Value, chkSobrescribir.Checked);
+                    Log.Info($"{n} de {lay.Count} layout(s) trazados.");
+                    if (n > 0 && rbPdfIndividual.Checked && chkAbrirCarpeta.Checked) AbrirCarpeta(carpeta);
+                }
+            }, refrescar: false);
+        }
+
+        /// <summary>Muestra la pestaña indicada (0 a 9).</summary>
+        public void IrAPestana(int indice)
+        {
+            if (indice >= 0 && indice < tabPrincipal.TabPages.Count) tabPrincipal.SelectedIndex = indice;
+        }
+
+        /// <summary>Bloque de membrete según el origen elegido (lo genera o importa si hace falta).</summary>
+        private (string bloque, string formato, bool horizontal) BloqueElegido()
+        {
+            string formato = cboFormatoMbt.Text;
+            bool hz = rbHojaH.Checked;
+            if (rbMbtPrograma.Checked)
+                return (modMembretes.GenerarMembrete(Math.Max(0, cboEstiloMbt.SelectedIndex) + 1, formato, hz), formato, hz);
+            if (rbMbtDibujo.Checked)
+            {
+                if (string.IsNullOrWhiteSpace(cboBloqueDibujo.Text)) throw new InvalidOperationException("Elija un bloque del dibujo.");
+                return (cboBloqueDibujo.Text, formato, hz);
+            }
+            if (string.IsNullOrWhiteSpace(cboBloquePlantilla.Text)) throw new InvalidOperationException("Lea la plantilla y elija un bloque.");
+            modMembretes.ImportarBloqueDePlantilla(txtPlantillaMbt.Text, cboBloquePlantilla.Text);
+            return (cboBloquePlantilla.Text, formato, hz);
+        }
+
+        private Dictionary<string, string> ValoresAtributos()
+            => txtAtr.ToDictionary(kv => kv.Key, kv => kv.Value.Text.Trim(), StringComparer.OrdinalIgnoreCase);
+
+        private OpcionesPagina OpcionesPag() => new OpcionesPagina
+        {
+            Trazador = cboTrazador.Text,
+            Papel = chkPapelAuto.Checked || cboPapel.SelectedItem is not ItemTexto it ? "" : it.Valor,
+            CTB = cboCTB.Text,
+            AreaTrazado = Math.Max(0, cboAreaPlot.SelectedIndex),
+            Escala11 = chkEscala11.Checked,
+            Centrar = chkCentrarPlot.Checked,
+            OffsetX = D(numOffX), OffsetY = D(numOffY),
+            Orientacion = Math.Max(0, cboOrientacion.SelectedIndex),
+            Invertida = chkInvertida.Checked,
+            PlotStyles = chkPlotStyles.Checked,
+            Lineweights = chkLineweights.Checked,
+            ScaleLineweights = chkScaleLw.Checked,
+            PaperspaceLast = chkPapelAlFinal.Checked,
+            HidePaperspace = chkOcultarPapel.Checked,
+            ShadePlot = Math.Max(0, cboShade.SelectedIndex)
+        };
+
+        private static List<string> Marcados(CheckedListBox l)
+        {
+            var r = l.CheckedItems.Cast<object>().Select(o => o.ToString()).ToList();
+            if (r.Count == 0) throw new InvalidOperationException("Marque al menos un layout en la lista.");
+            return r;
+        }
+
+        private void MostrarResultados(IEnumerable<string> lineas)
+        {
+            var l = lineas.ToList();
+            BeginInvoke(new Action(() => { lstResultadosPag.Items.Clear(); lstResultadosPag.Items.AddRange(l.Cast<object>().ToArray()); }));
+        }
+
+        /// <summary>Llena layouts, bloques, trazadores, CTB y page setups (pestañas 7 a 9).</summary>
+        private void RefrescarPloteo()
+        {
+            var lay = modLayoutsPloteo.ListarLayouts();
+            var bloques = modMembretes.BloquesDelDibujo();
+            var traz = modLayoutsPloteo.ListarTrazadores();
+            List<string> ctb;
+            try { ctb = modLayoutsPloteo.ListarCTB(); } catch (Exception ex) { ctb = new List<string>(); Log.Info("CTB: " + ex.Message); }
+            var ps = modLayoutsPloteo.ListarPageSetups();
+            void Ui()
+            {
+                foreach (var l in new[] { clbLayMbt, clbLayPag, clbLayPlot })
+                {
+                    var marcados = new HashSet<string>(l.CheckedItems.Cast<object>().Select(o => o.ToString()));
+                    l.Items.Clear();
+                    foreach (var n in lay) l.Items.Add(n, marcados.Contains(n));
+                }
+                Rellenar(cboBloqueDibujo, bloques.Cast<object>());
+                Rellenar(cboTrazador, traz.Cast<object>());
+                if (cboTrazador.SelectedIndex < 0 || !cboTrazador.Text.Contains("PDF")) { int i = cboTrazador.FindString("DWG To PDF"); if (i >= 0) cboTrazador.SelectedIndex = i; }
+                Rellenar(cboCTB, new object[] { "" }.Concat(ctb.Cast<object>()));
+                Rellenar(cboCTBPlot, ctb.Cast<object>());
+                foreach (var c in new[] { cboCTB, cboCTBPlot }) { int i = c.FindStringExact("monochrome.ctb"); if (i >= 0 && c.SelectedIndex <= 0) c.SelectedIndex = i; }
+                Rellenar(cboPageSetup, ps.Cast<object>());
+            }
+            if (InvokeRequired) BeginInvoke(new Action(Ui)); else Ui();
+        }
+
+        private void RefrescarPapeles()
+        {
+            try
+            {
+                var lista = modLayoutsPloteo.ListarPapeles(cboTrazador.Text)
+                    .Select(p => { var x = p.Split('|'); return new ItemTexto(x[0], x.Length > 1 ? x[1] : x[0]); }).ToList();
+                cboPapel.Items.Clear();
+                cboPapel.Items.AddRange(lista.Cast<object>().ToArray());
+                if (cboPapel.Items.Count > 0) cboPapel.SelectedIndex = 0;
+            }
+            catch (Exception ex) { Log.Error("Papeles", ex); }
+        }
+
+        private static void AbrirCarpeta(string carpeta)
+        {
+            try { if (Directory.Exists(carpeta)) System.Diagnostics.Process.Start("explorer.exe", "\"" + carpeta + "\""); } catch { }
+        }
+
+        /// <summary>Elemento de combo con texto visible y valor interno.</summary>
+        private sealed class ItemTexto
+        {
+            public string Texto { get; }
+            public string Valor { get; }
+            public ItemTexto(string t, string v) { Texto = t; Valor = v; }
+            public override string ToString() => Texto;
+        }
 
         private void ConectarEventos()
         {
@@ -1051,6 +1462,7 @@ namespace VialPeru.Plugin.UI
             RellenarChecked(clbSupArea, sup);
             ActualizarCriterios();
             ActualizarKmin();
+            try { RefrescarPloteo(); } catch (Exception ex) { Log.Error("Layouts y ploteo", ex); }
         }
 
         private void LlenarEstilos()
@@ -1353,6 +1765,7 @@ namespace VialPeru.Plugin.UI
         }
 
         private static Label Nota(string t) => new Label { Text = "ℹ  " + t, AutoSize = true, MaximumSize = new Size(980, 0), ForeColor = Tema.TextoSuave, Margin = new Padding(0, 4, 0, 6) };
+        private static CheckedListBox ListaLayouts() => new CheckedListBox { Width = 460, Height = 150, CheckOnClick = true, IntegralHeight = false };
         private static CheckedListBox ListaMarcable() => new CheckedListBox { Width = 420, Height = 96, CheckOnClick = true, IntegralHeight = false };
 
         private static Button Boton(string t) => new Button { Text = t, AutoSize = true, Padding = new Padding(6, 2, 6, 2) };

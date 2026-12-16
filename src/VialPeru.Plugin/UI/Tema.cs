@@ -40,7 +40,7 @@ namespace VialPeru.Plugin.UI
         public static readonly Color Peligro = Color.FromArgb(239, 68, 68);
         public static readonly Color Info = Color.FromArgb(56, 189, 248);
 
-        /// <summary>Un color por módulo, en el orden de las pestañas 0 a 6.</summary>
+        /// <summary>Un color por módulo, en el orden de las pestañas 0 a 9.</summary>
         public static readonly EstiloModulo[] Modulos =
         {
             new EstiloModulo("🎨", "Plantilla y estilos",    "Módulo 0 · .dwt y estilos",          Color.FromArgb(124, 58, 237)),  // violeta
@@ -50,6 +50,9 @@ namespace VialPeru.Plugin.UI
             new EstiloModulo("🧱", "Ensamblaje y corredor",  "Módulo 4 · .pkt, corredor, TOP/DATUM", Color.FromArgb(13, 148, 136)), // turquesa
             new EstiloModulo("✂", "Secciones transversales", "Módulo 5 · Muestreo y láminas",     Color.FromArgb(219, 39, 119)),  // fucsia
             new EstiloModulo("📊", "Metrados y reportes",    "Módulo 6 · QTO, Excel y tablas",     Color.FromArgb(217, 119, 6)),   // ámbar
+            new EstiloModulo("🏷", "Membretes BIM_ROMS",     "Módulo 7 · 20 estilos y atributos",  Color.FromArgb(79, 70, 229)),   // índigo
+            new EstiloModulo("🗂", "Layouts y página",       "Módulo 8 · Auto-ajuste al membrete", Color.FromArgb(8, 145, 178)),   // cian
+            new EstiloModulo("🖨", "Ploteo y PDF",           "Módulo 9 · PDF individual / multipágina", Color.FromArgb(220, 38, 38)), // rojo
         };
 
         public static readonly Font Fuente = new Font("Segoe UI", 9.5f);
@@ -126,12 +129,12 @@ namespace VialPeru.Plugin.UI
             tabs.ItemSize = new Size(0, 1);
             tabs.SizeMode = TabSizeMode.Fixed;
 
-            var barra = new DoubleBufferedPanel { Dock = DockStyle.Left, Width = 250, BackColor = Barra };
+            var barra = new DoubleBufferedPanel { Dock = DockStyle.Left, Width = 250, BackColor = Barra, AutoScroll = true };
             var items = new List<ItemNavegacion>();
             for (int i = 0; i < Modulos.Length; i++)
             {
                 int indice = i;
-                var it = new ItemNavegacion(Modulos[i]) { Location = new Point(0, 14 + i * 64), Size = new Size(250, 60) };
+                var it = new ItemNavegacion(Modulos[i]) { Location = new Point(0, 10 + i * 56), Size = new Size(234, 54) };
                 it.Click += (s, e) => tabs.SelectedIndex = indice;
                 items.Add(it);
                 barra.Controls.Add(it);
@@ -143,7 +146,7 @@ namespace VialPeru.Plugin.UI
             barra.Paint += (s, e) =>
             {
                 using var f = new Font("Segoe UI", 8f);
-                TextRenderer.DrawText(e.Graphics, "BIM_ROMS_C3D  ·  Flujo 0 → 6", f, new Point(18, barra.Height - 26), Color.FromArgb(100, 116, 139));
+                TextRenderer.DrawText(e.Graphics, "BIM_ROMS_C3D  ·  Flujo 0 → 9", f, new Point(18, barra.Height - 26), Color.FromArgb(100, 116, 139));
             };
             return barra;
         }
