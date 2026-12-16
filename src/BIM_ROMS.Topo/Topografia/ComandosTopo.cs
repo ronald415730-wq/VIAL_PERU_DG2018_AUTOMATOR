@@ -67,6 +67,21 @@ namespace VialPeru.Plugin.Topo
         [CommandMethod("BIM_ROMS_TOPO", "EXPORTKML", Normal)] public static void ExportKml() => Ejecutar("EXPORTKML", modGnss.ExportarKml);
         [CommandMethod("BIM_ROMS_TOPO", "MEMORIAWORD", Normal)] public static void MemoriaWord() => Ejecutar("MEMORIAWORD", modGnss.MemoriaWord);
 
+        // ---------------------- 4. Poligonal ROMS (suite VBA integrada) ----------------------
+        private const CommandFlags Vba = CommandFlags.Modal | CommandFlags.NoBlockEditor;
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLIGONA", Vba)] public static void PolForm() => Ejecutar("BR_POLIGONA", () => modPoligonaVba.Ejecutar("POLIROMS"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLDIB", Vba)] public static void PolDib() => Ejecutar("BR_POLDIB", () => modPoligonaVba.Ejecutar("POL_DIBUJAR"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLREAP", Vba)] public static void PolReap() => Ejecutar("BR_POLREAP", () => modPoligonaVba.Ejecutar("POL_REAPLICAR"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLBOR", Vba)] public static void PolBor() => Ejecutar("BR_POLBOR", () => modPoligonaVba.Ejecutar("POL_BORRAR"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLRES", Vba)] public static void PolRes() => Ejecutar("BR_POLRES", () => modPoligonaVba.Ejecutar("POL_RESUMEN"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLCUADRO", Vba)] public static void PolCuadro() => Ejecutar("BR_POLCUADRO", () => modPoligonaVba.Ejecutar("POL_CUADRO"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLLAM", Vba)] public static void PolLam() => Ejecutar("BR_POLLAM", () => modPoligonaVba.Ejecutar("POL_LAMINA"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLXLS", Vba)] public static void PolXls() => Ejecutar("BR_POLXLS", () => modPoligonaVba.Ejecutar("POL_EXCEL"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLCSV", Vba)] public static void PolCsv() => Ejecutar("BR_POLCSV", () => modPoligonaVba.Ejecutar("POL_CSV"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLMEM", Vba)] public static void PolMem() => Ejecutar("BR_POLMEM", () => modPoligonaVba.Ejecutar("POL_MEMORIA"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLINF", Vba)] public static void PolInf() => Ejecutar("BR_POLINF", () => modPoligonaVba.Ejecutar("POL_INFORME"));
+        [CommandMethod("BIM_ROMS_TOPO", "BR_POLREINST", Vba)] public static void PolReinst() => Ejecutar("BR_POLREINST", modPoligonaVba.Reinstalar);
+
         // ---------------------- Ventana, licencia y cinta ----------------------
         [CommandMethod("BIM_ROMS_TOPO", "BR_TOPO", CommandFlags.Session)]
         public static void Ventana() => AbrirVentana(0);

@@ -62,6 +62,7 @@ namespace VialPeru.Plugin.UI
             new EstiloModulo("📐", "Poligonales y replanteo", "1 · Curvas, Bowditch, estación total", Color.FromArgb(220, 38, 38)),   // rojo
             new EstiloModulo("🗺", "Cartografía y láminas",   "2 · Grilla UTM, norte, marco ISO",     Color.FromArgb(37, 99, 235)),   // azul
             new EstiloModulo("🛰", "GNSS, KML y memorias",    "3 · CSV, colectora, Google Earth, Word", Color.FromArgb(5, 150, 105)), // esmeralda
+            new EstiloModulo("◆", "Poligonal ROMS",          "4 · Estilos, cuadros, Excel y memorias", Color.FromArgb(217, 119, 6)), // ámbar
             new EstiloModulo("⚙", "Estilos y capas",          "Colores, textos y capas",             Color.FromArgb(124, 58, 237)),  // violeta
         };
 

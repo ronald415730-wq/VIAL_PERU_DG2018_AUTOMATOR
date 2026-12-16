@@ -25,6 +25,12 @@ compilar() {   # $1 = versión de AutoCAD / Civil 3D (2024, 2025, 2026 o 2027)
 }
 for v in 2024 2025 2026 2027; do compilar "$v"; done
 
+# Suite VBA de poligonales (BR_POLIGONA): el plugin la instala sola en el primer uso
+VBA="$BUNDLE/Contents/VBA/POLIGONA"
+mkdir -p "$VBA"
+cp "$RAIZ/vba/BIM_ROMS_TOPOGRAFIA_POLIGONA/src/"* "$RAIZ/vba/BIM_ROMS_TOPOGRAFIA_POLIGONA/lisp/POLIROMS.lsp" \
+   "$RAIZ/vba/BIM_ROMS_TOPOGRAFIA_POLIGONA/LEEME.md" "$VBA/"
+
 cp "$INS/PackageContents.xml" "$BUNDLE/"
 cp "$INS/LEEME.md" "$BUNDLE/Contents/LEEME.md"
 cp "$INS/LEEME.md" "$PAQ/LEEME.md"

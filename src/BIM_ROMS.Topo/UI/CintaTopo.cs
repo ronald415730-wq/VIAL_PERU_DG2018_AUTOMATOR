@@ -84,11 +84,15 @@ namespace VialPeru.Plugin.UI
                 var color = Tema.ModulosTopo[g.Indice - 1].Acento;
                 var src = new RibbonPanelSource { Title = $"{g.Indice}. {g.Titulo}" };
                 foreach (var c in g.Comandos)
-                    src.Items.Add(Boton(c.Corto, c.Comando, $"{c.Texto}\n{c.Ayuda}\nComando: {c.Comando}", color, c.Comando.Substring(0, 2), true));
+                    src.Items.Add(Boton(c.Corto, c.Comando, $"{c.Texto}\n{c.Ayuda}\nComando: {c.Comando}", color, IconoDe(c.Comando), true));
                 tab.Panels.Add(new RibbonPanel { Source = src });
             }
             cinta.Tabs.Add(tab);
         }
+
+        private static string IconoDe(string comando)
+            => comando.StartsWith("BR_POL", StringComparison.OrdinalIgnoreCase) && comando.Length >= 8
+                ? comando.Substring(6, 2) : comando.Substring(0, 2);
 
         private static RibbonButton Boton(string texto, string comando, string ayuda, System.Drawing.Color color, string icono, bool grande)
             => new RibbonButton

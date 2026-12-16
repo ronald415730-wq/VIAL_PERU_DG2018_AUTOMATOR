@@ -21,7 +21,7 @@ namespace VialPeru.Plugin.UI
     public sealed class frmTopografia : Form
     {
         private readonly TabControl _tabs = new TabControl { Dock = DockStyle.Fill };
-        private readonly PropertyGrid[] _grillas = new PropertyGrid[4];
+        private readonly PropertyGrid[] _grillas = new PropertyGrid[8];
         private readonly DataGridView _capas = new DataGridView { Dock = DockStyle.Fill, AllowUserToAddRows = false, AllowUserToDeleteRows = false };
 
         public frmTopografia()
@@ -112,7 +112,15 @@ namespace VialPeru.Plugin.UI
             foreach (var c in g.Comandos) lista.Controls.Add(Tarjeta(c, m.Acento));
             split.Panel1.Controls.Add(lista);
             var opc = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 0, 0), BackColor = Tema.Fondo };
-            opc.Controls.Add(Grilla(g.Indice));
+            if (g.Indice <= 3) opc.Controls.Add(Grilla(g.Indice));
+            else opc.Controls.Add(new Label
+            {
+                Dock = DockStyle.Fill, ForeColor = Tema.TextoSuave, Font = Tema.Fuente,
+                Text = "Las opciones de esta suite (estilos, precisión, escala, datos del proyecto, temas de Excel, membretes, " +
+                       "memorias e informes) están en su propia ventana con vista previa: botón «Poligonal ROMS» (BR_POLIGONA).\n\n" +
+                       "La primera vez se prepara sola: carga el módulo VBA de AutoCAD e instala la suite desde el instalador. " +
+                       "Requiere el módulo VBA (AutoCAD VBA Enabler) de su versión.",
+            });
             opc.Controls.Add(new Label { Text = "OPCIONES DEL MÓDULO", Dock = DockStyle.Top, Height = 30, ForeColor = m.Acento, Font = Tema.FuenteSeccion });
             split.Panel2.Controls.Add(opc);
             tp.Controls.Add(split);
@@ -142,7 +150,7 @@ namespace VialPeru.Plugin.UI
 
         private TabPage PaginaEstilos()
         {
-            var m = Tema.ModulosTopo[3];
+            var m = Tema.ModulosTopo[Tema.ModulosTopo.Length - 1];
             var tp = new TabPage("Estilos y capas") { Padding = new Padding(22, 16, 22, 16), BackColor = Tema.Fondo };
             var split = new SplitContainer { Dock = DockStyle.Fill, BackColor = Tema.Fondo };
             split.Panel1.Controls.Add(Grilla(4));

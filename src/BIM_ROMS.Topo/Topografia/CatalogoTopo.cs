@@ -1,5 +1,5 @@
 // =====================================================================================
-//  Catálogo único de los 15 comandos de BIM_ROMS Topografía: lo usan la cinta, el menú
+//  Catálogo único de los comandos de BIM_ROMS Topografía: lo usan la cinta, el menú
 //  desplegable, la ventana BR_TOPO y la pestaña 10 de BIM_ROMS_C3D.
 // =====================================================================================
 using System;
@@ -66,6 +66,31 @@ namespace VialPeru.Plugin.Topo
                     "Convierte poligonales y puntos de UTM a WGS84 y genera el KML con área, perímetro y vértices."),
                 new ComandoTopo("MEMORIAWORD", "Generar Memoria Descriptiva Word", "Memoria\nWord",
                     "Memoria descriptiva .docx: generalidades, ubicación, datum, linderos por el Norte/Este/Sur/Oeste, área, perímetro, cuadro técnico y firma CIP.")),
+            new GrupoTopo(4, "Poligonal ROMS: estilos, cuadros, Excel y memorias",
+                new ComandoTopo("BR_POLIGONA", "Poligonal ROMS (formulario de estilos)", "Poligonal\nROMS",
+                    "Ventana no modal con vista previa: 4 estilos de ángulo, 4 de tramo, 4 de vértice/MLeader, 6 resúmenes, 6 cuadros, 4 membretes, 4 memorias, 3 informes y 4 temas de Excel."),
+                new ComandoTopo("BR_POLDIB", "Dibujar poligonal con el estilo elegido", "Dibujar\nestilo",
+                    "Sectores de ángulo sombreados, cotas angulares en G-M-S, nodos, etiquetas de vértice y de tramo según el estilo activo."),
+                new ComandoTopo("BR_POLREAP", "Reaplicar estilo a poligonales dibujadas", "Reaplicar\nestilo",
+                    "Vuelve a dibujar las anotaciones de las poligonales elegidas con el estilo actual."),
+                new ComandoTopo("BR_POLBOR", "Borrar anotaciones de la poligonal", "Borrar\nanotac.",
+                    "Elimina ángulos, nodos, etiquetas, resumen y cuadro creados por la suite para las poligonales elegidas."),
+                new ComandoTopo("BR_POLRES", "Resumen de área en el centroide", "Resumen\ncentroide",
+                    "Uno de los 6 estilos de resumen (minimalista, corporativo, KPI, sello catastral, cebra, ejecutivo) en el centroide."),
+                new ComandoTopo("BR_POLCUADRO", "Cuadro técnico (6 modelos)", "Cuadro\n6 modelos",
+                    "Cuadro clásico, SUNARP, 3D, geodésico GNSS, alcantarillado o ejecutivo con curvas, como tabla de AutoCAD."),
+                new ComandoTopo("BR_POLLAM", "Lámina ISO A1-A4 con membrete", "Lámina\nISO",
+                    "Layout ISO A1 a A4 con DWG To PDF.pc3, ventana a escala y uno de los 4 membretes."),
+                new ComandoTopo("BR_POLXLS", "Excel con fórmulas vivas (4 temas)", "Excel\n4 temas",
+                    "Hojas Resumen, Cuadro Construcción, Cálculo Compensación (Bowditch/Tránsito/Crandall) y PNEZD, con gráfico XY."),
+                new ComandoTopo("BR_POLCSV", "Exportar cuadro a CSV", "CSV",
+                    "Exporta las columnas del modelo de cuadro elegido a CSV separado por punto y coma."),
+                new ComandoTopo("BR_POLMEM", "Memoria descriptiva Word (4 tipos)", "Memoria\n4 tipos",
+                    "SUNARP, subdivisión, levantamiento/GNSS o alcantarillado/vías, con linderos y cuadro."),
+                new ComandoTopo("BR_POLINF", "Informes de cierre y control de calidad", "Informes\ncierre",
+                    "Cierre y compensación, control de calidad de campo o resumen ejecutivo de una página."),
+                new ComandoTopo("BR_POLREINST", "Reinstalar suite VBA de poligonales", "Reinstalar\nVBA",
+                    "Vuelve a crear el proyecto VBA desde los módulos del instalador (use si cambió de versión o algo falló).")),
         };
 
         public static ComandoTopo Buscar(string comando) =>
