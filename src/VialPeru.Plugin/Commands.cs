@@ -1,10 +1,12 @@
 // =====================================================================================
 //  BIM_ROMS_C3D - Punto de entrada del plugin
-//  NETLOAD BIM_ROMS_C3D.dll  →  comando BIM_ROMS_C3D  (alias: BRC3D y VIALDG2018)
+//  NETLOAD BIM_ROMS_C3D.dll (o el instalador)  →  comando BIM_ROMS_C3D  (alias: BRC3D y VIALDG2018)
+//  Al cargar se crea la pestaña de cinta "BIM_ROMS_C3D" y el menú desplegable BIM_ROMS_C3D.
 //  Antes de abrir el formulario se comprueba la licencia BIM_ROMS.
 // =====================================================================================
 using System;
 using System.Windows.Forms;
+using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using VialPeru.Plugin.Core;
 using VialPeru.Plugin.UI;
@@ -24,9 +26,11 @@ namespace VialPeru.Plugin
             try
             {
                 AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
-                    "\nBIM_ROMS_C3D cargado (" + Licencia.Empresa + " · " + Licencia.Autor + "). Escriba BIM_ROMS_C3D para abrir el formulario.");
+                    "\nBIM_ROMS_C3D cargado (" + Licencia.Empresa + " · " + Licencia.Autor + "). Use la pestaña de cinta BIM_ROMS_C3D o escriba BIM_ROMS_C3D.");
             }
             catch { /* Civil 3D aún iniciando */ }
+            try { CintaBIMROMS.Inicializar(); }
+            catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
         }
 
         public void Terminate() { }
@@ -57,15 +61,68 @@ namespace VialPeru.Plugin
         [CommandMethod("VIALDG2018", CommandFlags.Session)]
         public static void AliasAnterior() => AbrirFormulario();
 
-        /// <summary>Muestra la ventana de activación de la licencia BIM_ROMS.</summary>
         /// <summary>Abre BIM_ROMS_C3D directamente en la pestaña de membretes (mismo comando del sistema VBA).</summary>
         [CommandMethod("PLOTMEMB", CommandFlags.Session)]
         public static void PloteoMembretes()
         {
-            AbrirFormulario();
-            if (_formulario != null && !_formulario.IsDisposed) _formulario.IrAPestana(7);
+            AbrirEnPestana(7);
         }
 
+        // ------------------------------------------------------------------
+        //  Una orden por pestaña (las usan la cinta y el menú desplegable)
+        // ------------------------------------------------------------------
+        [CommandMethod("BR_PLANTILLA", CommandFlags.Session)] public static void Tab0() => AbrirEnPestana(0);
+        [CommandMethod("BR_PUNTOS", CommandFlags.Session)] public static void Tab1() => AbrirEnPestana(1);
+        [CommandMethod("BR_ALINEAMIENTO", CommandFlags.Session)] public static void Tab2() => AbrirEnPestana(2);
+        [CommandMethod("BR_PERFIL", CommandFlags.Session)] public static void Tab3() => AbrirEnPestana(3);
+        [CommandMethod("BR_CORREDOR", CommandFlags.Session)] public static void Tab4() => AbrirEnPestana(4);
+        [CommandMethod("BR_SECCIONES", CommandFlags.Session)] public static void Tab5() => AbrirEnPestana(5);
+        [CommandMethod("BR_METRADOS", CommandFlags.Session)] public static void Tab6() => AbrirEnPestana(6);
+        [CommandMethod("BR_MEMBRETES", CommandFlags.Session)] public static void Tab7() => AbrirEnPestana(7);
+        [CommandMethod("BR_LAYOUTS", CommandFlags.Session)] public static void Tab8() => AbrirEnPestana(8);
+        [CommandMethod("BR_PLOTEO", CommandFlags.Session)] public static void Tab9() => AbrirEnPestana(9);
+
+        /// <summary>Ejecuta una acción del formulario por el nombre de su botón (p. ej. BR_ACCION btnCrearTin).</summary>
+        [CommandMethod("BR_ACCION", CommandFlags.Session)]
+        public static void AccionPorNombre()
+        {
+            var ed = AcApp.DocumentManager.MdiActiveDocument?.Editor;
+            if (ed == null) return;
+            var r = ed.GetString("\nAcción BIM_ROMS_C3D (nombre del botón, p. ej. btnCrearTin): ");
+            if (r.Status == PromptStatus.OK && !string.IsNullOrWhiteSpace(r.StringResult)) EjecutarAccion(r.StringResult.Trim());
+        }
+
+        /// <summary>Vuelve a crear la pestaña de cinta y el menú BIM_ROMS_C3D.</summary>
+        [CommandMethod("BR_CINTA", CommandFlags.Session)]
+        public static void RecrearCinta() => CintaBIMROMS.Crear();
+
+        public static void AbrirEnPestana(int indice)
+        {
+            AbrirFormulario();
+            if (_formulario != null && !_formulario.IsDisposed) _formulario.IrAPestana(indice);
+        }
+
+        public static void EjecutarAccion(string boton)
+        {
+            AbrirFormulario();
+            if (_formulario != null && !_formulario.IsDisposed) _formulario.EjecutarAccion(boton);
+        }
+
+        /// <summary>Punto único de los botones de la cinta: APP, LIC, CINTA, TAB:n o BTN:campo.</summary>
+        internal static void Despachar(string parametro)
+        {
+            try
+            {
+                if (parametro == "APP") AbrirFormulario();
+                else if (parametro == "LIC") ActivarLicencia();
+                else if (parametro == "CINTA") CintaBIMROMS.Crear();
+                else if (parametro.StartsWith("TAB:", StringComparison.Ordinal)) AbrirEnPestana(int.Parse(parametro.Substring(4), System.Globalization.CultureInfo.InvariantCulture));
+                else if (parametro.StartsWith("BTN:", StringComparison.Ordinal)) EjecutarAccion(parametro.Substring(4));
+            }
+            catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
+        }
+
+        /// <summary>Muestra la ventana de activación de la licencia BIM_ROMS.</summary>
         [CommandMethod("BIM_ROMS_LICENCIA", CommandFlags.Session)]
         public static void ActivarLicencia()
         {

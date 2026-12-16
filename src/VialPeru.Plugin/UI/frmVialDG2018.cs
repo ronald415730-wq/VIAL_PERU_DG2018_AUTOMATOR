@@ -930,6 +930,35 @@ namespace VialPeru.Plugin.UI
             if (indice >= 0 && indice < tabPrincipal.TabPages.Count) tabPrincipal.SelectedIndex = indice;
         }
 
+        // ---------------------------------------------------------------------
+        //  Acciones lanzadas desde la cinta / menú BIM_ROMS_C3D
+        // ---------------------------------------------------------------------
+        private string _accionPendiente;
+
+        /// <summary>
+        /// Pulsa el botón del formulario cuyo campo se indica (p. ej. "btnCrearTin"): muestra su
+        /// pestaña y ejecuta su acción con los valores que tenga el formulario. Si hay una operación
+        /// en curso (por ejemplo, la carga inicial de listas) la acción espera a que termine.
+        /// </summary>
+        public bool EjecutarAccion(string campo)
+        {
+            var f = typeof(frmVialDG2018).GetField(campo, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (f?.GetValue(this) is not Button b) { Log.Info("Acción desconocida: " + campo); return false; }
+            for (Control c = b.Parent; c != null; c = c.Parent)
+                if (c is TabPage tp) { tabPrincipal.SelectedTab = tp; break; }
+            if (_ocupado) { _accionPendiente = campo; Log.Info("La acción se ejecutará al terminar la operación en curso."); return true; }
+            // Se difiere al bucle de mensajes: así el comando o el clic de la cinta terminan antes
+            BeginInvoke(new Action(() => { if (b.Enabled) b.PerformClick(); else Log.Info($"«{b.Text.Trim()}» no está disponible ahora."); }));
+            return true;
+        }
+
+        private void LanzarPendiente()
+        {
+            var p = _accionPendiente;
+            _accionPendiente = null;
+            if (p != null && !IsDisposed) BeginInvoke(new Action(() => EjecutarAccion(p)));
+        }
+
         /// <summary>Bloque de membrete según el origen elegido (lo genera o importa si hace falta).</summary>
         private (string bloque, string formato, bool horizontal) BloqueElegido()
         {
@@ -1388,7 +1417,7 @@ namespace VialPeru.Plugin.UI
                         Log.Error(nombre, ex);
                         Estado($"✖  {nombre}: error (vea el registro)", Tema.Peligro, trabajando: false);
                     }
-                    finally { _ocupado = false; UseWaitCursor = false; }
+                    finally { _ocupado = false; UseWaitCursor = false; LanzarPendiente(); }
                     return Task.CompletedTask;
                 }, null);
             }

@@ -12,6 +12,8 @@
     <TargetFramework Condition="'$(Civil3DVersion)' != '2027'">net8.0-windows</TargetFramework>
     <TargetFramework Condition="'$(Civil3DVersion)' == '2027'">net10.0-windows</TargetFramework>
     <UseWindowsForms Condition="'$(OS)' == 'Windows_NT'">true</UseWindowsForms>
+    <!-- WPF: iconos de la pestaña de cinta BIM_ROMS_C3D (AdWindows) -->
+    <UseWPF Condition="'$(OS)' == 'Windows_NT'">true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>

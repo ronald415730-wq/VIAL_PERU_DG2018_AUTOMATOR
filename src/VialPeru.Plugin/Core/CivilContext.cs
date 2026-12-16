@@ -89,15 +89,18 @@ namespace VialPeru.Plugin.Core
         /// <summary>Lista los estilos de una colección (incluye estilos hijos de etiquetas).</summary>
         public static List<ItemEstilo> ListarEstilos(Transaction tr, object coleccion)
         {
-            IEnumerable<ObjectId> ids = coleccion is LabelStyleCollection lsc
-                ? lsc.GetDescendantIds().Cast<ObjectId>()
-                : Ids(coleccion);
+            // Recorrido recursivo de estilos hijos (equivale a GetDescendantIds, que no existe en Civil 3D 2025)
             var lista = new List<ItemEstilo>();
-            foreach (ObjectId id in ids)
+            var pila = new Stack<ObjectId>(Ids(coleccion).Reverse());
+            var vistos = new HashSet<ObjectId>();
+            while (pila.Count > 0)
             {
-                if (id.IsNull || id.IsErased) continue;
-                if (tr.GetObject(id, OpenMode.ForRead) is StyleBase sb)
-                    lista.Add(new ItemEstilo(sb.Name, id));
+                ObjectId id = pila.Pop();
+                if (id.IsNull || id.IsErased || !vistos.Add(id)) continue;
+                if (tr.GetObject(id, OpenMode.ForRead) is not StyleBase sb) continue;
+                lista.Add(new ItemEstilo(sb.Name, id));
+                if (sb is LabelStyle ls)
+                    for (int i = ls.ChildrenCount - 1; i >= 0; i--) pila.Push(ls[i]);
             }
             return lista.OrderBy(x => x.Nombre, StringComparer.CurrentCultureIgnoreCase).ToList();
         }

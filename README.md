@@ -69,15 +69,38 @@ dotnet test
 Salida: `src/VialPeru.Plugin/bin/Release/net8.0-windows/`. Copie **toda la carpeta**: la DLL,
 `VialPeru.Normativa.dll`, `DG2018.json` y las DLL de ClosedXML/OpenXml.
 
-## Cargar en Civil 3D
+## Instalar en Civil 3D (instalador con pestaña de cinta)
 
-1. Civil 3D → comando `NETLOAD` → seleccione `BIM_ROMS_C3D.dll`.
-2. Escriba `BIM_ROMS_C3D` (o `BRC3D`; `VIALDG2018` sigue funcionando) para abrir el formulario.
-3. La primera vez se pide la **licencia BIM_ROMS** (clave enviada por BIM_ROMS, válida de 1 a 120 meses).
+El instalador vale para **Civil 3D 2025 y 2026** con un solo paquete:
+
+1. Genere el paquete: `bash instalador/empaquetar.sh` → `instalador/salida/BIM_ROMS_C3D_Instalador.zip`.
+   Para un `.exe`, compile `instalador/BIM_ROMS_C3D.iss` con Inno Setup en Windows.
+2. En Windows: desbloquee el ZIP (Propiedades → Desbloquear), descomprímalo y ejecute `Instalar_BIM_ROMS_C3D.bat`.
+   Copia `BIM_ROMS_C3D.bundle` a `%APPDATA%\Autodesk\ApplicationPlugins`, que es una ubicación de confianza.
+   No pide administrador.
+3. Al abrir Civil 3D se carga solo y crea:
+   - la **pestaña de cinta `BIM_ROMS_C3D`**: panel *BIM_ROMS* (abrir la ventana, licencia, ploteo y recrear la cinta) y un panel por módulo 0–9 (abrir la pestaña, acciones directas y la lista **Todas las acciones**);
+   - el **menú desplegable `BIM_ROMS_C3D`** en la barra de menús (`MENUBAR` = 1), con un submenú por módulo.
+4. La primera vez se pide la **licencia BIM_ROMS** (clave enviada por BIM_ROMS, válida de 1 a 120 meses).
    Se guarda en `%APPDATA%\BIM_ROMS\licencia.dat`, ligada al equipo y usuario de Windows.
    Comando `BIM_ROMS_LICENCIA` para ver o renovar la licencia. La barra inferior muestra los días restantes.
-4. Para carga automática: agregue la carpeta a *Ubicaciones de confianza* (`TRUSTEDPATHS`) y use
-   un `.bundle` en `%APPDATA%\Autodesk\ApplicationPlugins`, o `(command "NETLOAD" "...")` en `acaddoc.lsp`.
+
+Desinstalar: `Desinstalar_BIM_ROMS_C3D.bat`. La licencia se conserva.
+Carga manual sin instalador: `NETLOAD` → `BIM_ROMS_C3D.dll`; también crea la cinta y el menú.
+
+### Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `BIM_ROMS_C3D`, `BRC3D`, `VIALDG2018` | Abre la ventana completa |
+| `BR_PLANTILLA` … `BR_PLOTEO` | Abre la pestaña 0 a 9: `BR_PLANTILLA`, `BR_PUNTOS`, `BR_ALINEAMIENTO`, `BR_PERFIL`, `BR_CORREDOR`, `BR_SECCIONES`, `BR_METRADOS`, `BR_MEMBRETES`, `BR_LAYOUTS`, `BR_PLOTEO` |
+| `BR_ACCION <botón>` | Pulsa un botón del formulario (p. ej. `BR_ACCION btnCrearTin`). Lo usan la cinta y el menú |
+| `PLOTMEMB` | Abre la pestaña de membretes |
+| `BR_CINTA` | Vuelve a crear la pestaña de cinta y el menú |
+| `BIM_ROMS_LICENCIA` | Licencia |
+
+La cinta, el menú y los comandos salen de una sola lista: `Core/CatalogoAcciones.cs`, con 67 acciones.
+Cada acción pulsa el botón del formulario, con los datos y opciones de esa pestaña.
 
 ## Flujo de trabajo típico
 
