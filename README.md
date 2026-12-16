@@ -1,4 +1,6 @@
-# VIAL_PERU_DG2018_AUTOMATOR
+# BIM_ROMS_C3D  (antes VIAL_PERU_DG2018_AUTOMATOR)
+
+**BIM_ROMS · Ing. Ronald Muro Sandoval** — plugin de diseño vial DG-2018 para Civil 3D.
 
 Plugin .NET (C#) para **Autodesk Civil 3D** que automatiza el flujo de diseño vial según el
 **Manual de Carreteras: Diseño Geométrico DG-2018 (Perú)**. Cubre todo el flujo: plantilla y estilos,
@@ -69,9 +71,12 @@ Salida: `src/VialPeru.Plugin/bin/Release/net8.0-windows/`. Copie **toda la carpe
 
 ## Cargar en Civil 3D
 
-1. Civil 3D → comando `NETLOAD` → seleccione `VialPeruDG2018.dll`.
-2. Escriba `VIALDG2018` para abrir el formulario.
-3. Para carga automática: agregue la carpeta a *Ubicaciones de confianza* (`TRUSTEDPATHS`) y use
+1. Civil 3D → comando `NETLOAD` → seleccione `BIM_ROMS_C3D.dll`.
+2. Escriba `BIM_ROMS_C3D` (o `BRC3D`; `VIALDG2018` sigue funcionando) para abrir el formulario.
+3. La primera vez se pide la **licencia BIM_ROMS** (clave enviada por BIM_ROMS, válida de 1 a 120 meses).
+   Se guarda en `%APPDATA%\BIM_ROMS\licencia.dat`, ligada al equipo y usuario de Windows.
+   Comando `BIM_ROMS_LICENCIA` para ver o renovar la licencia. La barra inferior muestra los días restantes.
+4. Para carga automática: agregue la carpeta a *Ubicaciones de confianza* (`TRUSTEDPATHS`) y use
    un `.bundle` en `%APPDATA%\Autodesk\ApplicationPlugins`, o `(command "NETLOAD" "...")` en `acaddoc.lsp`.
 
 ## Flujo de trabajo típico
@@ -90,6 +95,41 @@ Salida: `src/VialPeru.Plugin/bin/Release/net8.0-windows/`. Copie **toda la carpe
    *Crear vistas de sección* (con plantilla de láminas, en modo producción).
 7. **Metrados**: TN vs DATUM y capas estructurales → *Crear lista de materiales* → *Insertar tablas*
    → *REPORTE CONSOLIDADO*. Genera tablas en el espacio modelo, un `.xlsx` con 3 hojas y un `.csv`.
+
+## Novedades de BIM_ROMS_C3D
+
+**Alineamiento (pestaña 2)**
+- Grilla de curvas **por PI**: *Leer PIs* trae deflexión, curva actual, Rmín y Le mín DG-2018. En cada PI se elige
+  *Espiral-Curva-Espiral*, *Circular*, *Espiral-Espiral* o *Sin curva*, con radio y Le de entrada/salida propios
+  (0 = valor DG-2018). Opción *Reemplazar las curvas existentes*.
+- **Offsets a ambos lados**: distancias izquierda y derecha (varias con `;`), con estilo propio.
+- Estilo y conjunto de etiquetas del alineamiento.
+- Botones de la **cinta Alignment** de Civil 3D (etiquetas, tablas, renumerar tags, Inquiry, propiedades, visor,
+  aislar, editor de geometría, criterios de diseño, peralte, visibilidad, Drive, station tracker, perfil de
+  superficie, vista de perfil, data shortcuts, offset, conectado, corredor) con el alineamiento ya preseleccionado.
+
+**Perfil y rasante (pestaña 3)**
+- *Crear perfil de terreno + vista (1 paso)*: reconoce la superficie, crea el perfil TN y la vista.
+  Los nombres repetidos se numeran solos (corrige *The profile name already exists* y *Duplicate ProfileView name*).
+- Varias rasantes en el mismo perfil: *Nombre libre (otra rasante)* y *Crear rasante*.
+- PIV verticales: *Picar PIV en la vista de perfil*, *Leer PIV de la rasante*, *Actualizar rasante con la grilla*,
+  *Agregar PIV*. Curva por PIV: parábola simétrica, asimétrica, **circular** (radio o R = L/A) o sin curva.
+- Estilos de rasante y de vista; etiquetas de curvas **convexas** (cresta), **cóncavas** (columpio) y tangentes.
+- **Bandas**: cotas de terreno, cotas de rasante, altura de corte/relleno (Perfil 1 = TN, Perfil 2 = rasante),
+  geometría horizontal (curvas del alineamiento) y geometría vertical (tangentes y curvas de la rasante).
+- **Achurados**: corte, relleno, achurado personalizado con varios límites superiores/inferiores y
+  combinación de superficies (estratos), con el estilo de forma elegido.
+
+**Curvas de nivel (pestaña 1)**
+- *Crear alineamiento de recorrido* (picando puntos, sin curvas) y *Etiquetar curvas a lo largo del recorrido*:
+  cada curva que cruza el recorrido recibe su elevación con el estilo mayor/menor elegido.
+
+**Limitaciones conocidas**
+- Nada de esto se ha probado aún dentro de Civil 3D (solo compila y pasan las pruebas de la normativa).
+- El texto de la banda de corte/relleno depende del contenido del estilo de banda elegido (debe mostrar la
+  diferencia de cotas entre Perfil 1 y Perfil 2).
+- *Propiedades* abre la paleta PROPERTIES con el alineamiento preseleccionado; no se encontró un nombre de comando
+  documentado para el cuadro *Alignment Properties*.
 
 ## Normativa editable: `DG2018.json`
 

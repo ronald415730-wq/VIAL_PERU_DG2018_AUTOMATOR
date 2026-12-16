@@ -33,7 +33,7 @@ namespace VialPeru.Plugin.Core
         {
             string linea = $"[{DateTime.Now:HH:mm:ss}] {texto}";
             Mensaje?.Invoke(linea);
-            try { AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nVIAL_DG2018: " + texto); } catch { /* sin documento */ }
+            try { AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM_ROMS_C3D: " + texto); } catch { /* sin documento */ }
         }
 
         public static void Error(string contexto, Exception ex) => Info($"ERROR en {contexto}: {ex.Message}");

@@ -268,6 +268,44 @@ namespace VialPeru.Plugin.Modules
             });
         }
 
+        /// <summary>
+        /// Etiqueta las curvas de nivel a lo largo de un alineamiento de recorrido: el eje se muestrea cada
+        /// <paramref name="paso"/> m y esa poligonal se usa como línea de etiquetas. Cada curva que cruza el
+        /// recorrido recibe su texto de elevación con el estilo mayor o menor elegido.
+        /// </summary>
+        public static int EtiquetarCurvasPorRecorrido(ObjectId superficieId, ObjectId recorridoId, string estiloMayor, string estiloMenor,
+            double paso, bool mostrarLinea)
+        {
+            if (paso <= 0) paso = 5;
+            return CivilContext.Ejecutar("Etiquetar curvas por recorrido", tr =>
+            {
+                var al = tr.Abrir<Alignment>(recorridoId);
+                var coleccion = CivilContext.CivDoc.Styles.LabelStyles.SurfaceLabelStyles.ContourLabelStyles;
+                ObjectId idMayor = CivilContext.EstiloPorNombre(tr, coleccion, estiloMayor);
+                ObjectId idMenor = CivilContext.EstiloPorNombre(tr, coleccion, estiloMenor);
+
+                var pts = new Point2dCollection();
+                for (double sta = al.StartingStation; ; sta += paso)
+                {
+                    if (sta > al.EndingStation) sta = al.EndingStation;
+                    double x = 0, y = 0;
+                    al.PointLocation(sta, 0, ref x, ref y);
+                    pts.Add(new Point2d(x, y));
+                    if (sta >= al.EndingStation - 1e-9) break;
+                }
+                if (pts.Count < 2) throw new InvalidOperationException("El recorrido es demasiado corto.");
+                ObjectId grupo = SurfaceContourLabelGroup.Create(superficieId, pts, idMayor, idMenor, ObjectId.Null);
+                try
+                {
+                    var g = tr.Abrir<SurfaceContourLabelGroup>(grupo, OpenMode.ForWrite);
+                    g.IsLabelLineVisible = mostrarLinea;
+                }
+                catch (Exception ex) { Log.Info($"(Línea de etiquetas: {ex.Message})"); }
+                Log.Info($"Curvas de nivel etiquetadas a lo largo de '{al.Name}' ({pts.Count} vértices, cada {paso:0.##} m).");
+                return 1;
+            });
+        }
+
         public static List<ItemEstilo> Superficies()
         {
             return CivilContext.Ejecutar("Listar superficies", tr =>

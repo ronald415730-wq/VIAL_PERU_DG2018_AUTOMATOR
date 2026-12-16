@@ -1,5 +1,5 @@
 // =====================================================================================
-//  frmVialDG2018 - Formulario principal (no modal) del plugin VIAL_PERU_DG2018_AUTOMATOR
+//  frmVialDG2018 - Formulario principal (no modal) de BIM_ROMS_C3D (BIM_ROMS · Ing. Ronald Muro Sandoval)
 //  Construido en código (sin diseñador) para que compile igual en cualquier equipo.
 //  Cada botón ejecuta su acción dentro del contexto de comando de AutoCAD
 //  (ExecuteInCommandContextAsync), así los Get* del editor (puntos, selecciones) funcionan
@@ -44,6 +44,7 @@ namespace VialPeru.Plugin.UI
         private readonly ToolStripStatusLabel lblEstado = new ToolStripStatusLabel("Listo");
         private readonly ToolStripProgressBar prgEstado = new ToolStripProgressBar { Width = 160 };
         private readonly ToolStripStatusLabel lblDocumento = new ToolStripStatusLabel();
+        private readonly ToolStripStatusLabel lblLicencia = new ToolStripStatusLabel();
 
         // ------------------------- Pestaña 0 ---------------------------------
         private readonly TextBox txtPlantillaDwt = Texto();
@@ -76,6 +77,12 @@ namespace VialPeru.Plugin.UI
         private readonly ComboBox cboEtiquetaMenor = Combo(true);
         private readonly NumericUpDown numSeparacionEtiq = Numero(1, 5000, 50, 1);
         private readonly Button btnEtiquetarCurvas = Boton("Etiquetar curvas de nivel");
+        private readonly TextBox txtNombreRecorrido = Texto("RECORRIDO CN");
+        private readonly Button btnCrearRecorrido = Boton("Crear alineamiento de recorrido (picar puntos)");
+        private readonly ComboBox cboRecorrido = Combo(true);
+        private readonly NumericUpDown numPasoRecorrido = Numero(0.5m, 100, 5, 1);
+        private readonly CheckBox chkLineaEtiquetas = Check("Mostrar la línea de etiquetas", false);
+        private readonly Button btnEtiquetarRecorrido = Boton("Etiquetar curvas a lo largo del recorrido");
 
         // ------------------------- Pestaña 2 ---------------------------------
         private readonly ComboBox cboClasificacion = Combo(true);
@@ -87,7 +94,6 @@ namespace VialPeru.Plugin.UI
         private readonly NumericUpDown numCarrilesTotales = Numero(1, 8, 2, 0);
         private readonly CheckBox chkEspirales = Check("Usar curvas de transición (clotoides)", true);
         private readonly NumericUpDown numRadioDefecto = Numero(0, 10000, 0, 1);
-        private readonly TextBox txtRadiosPorPI = Texto();
         private readonly Label lblCriterios = new Label { AutoSize = true, ForeColor = Color.DarkBlue, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
         private readonly TextBox txtNombreAlineamiento = Texto("EJE PRINCIPAL");
         private readonly Button btnAlinPolilinea = Boton("Crear desde polilínea");
@@ -99,6 +105,16 @@ namespace VialPeru.Plugin.UI
         private readonly Button btnPeralte = Boton("Calcular y aplicar peralte");
         private readonly Button btnExportarVerif = Boton("Exportar verificación CSV");
         private readonly DataGridView dgvCurvas = Grilla(true);
+        private readonly DataGridView dgvPIs = Grilla(false);
+        private readonly Button btnLeerPIs = Boton("Leer PIs del alineamiento");
+        private readonly CheckBox chkReemplazarCurvas = Check("Reemplazar las curvas existentes", true);
+        private readonly TextBox txtOffIzq = Texto("3.60");
+        private readonly TextBox txtOffDer = Texto("3.60");
+        private readonly ComboBox cboEstiloOffset = Combo(true);
+        private readonly Button btnOffsets = Boton("Crear offsets a ambos lados");
+        private readonly ComboBox cboEstiloAlin = Combo(true);
+        private readonly ComboBox cboEtiqAlin = Combo(true);
+        private readonly Button btnAplicarEstiloAlin = Boton("Aplicar estilo y etiquetas");
 
         // ------------------------- Pestaña 3 ---------------------------------
         private readonly ComboBox cboAlinPerfil = Combo(true);
@@ -118,6 +134,51 @@ namespace VialPeru.Plugin.UI
         private readonly Button btnVerificarRasante = Boton("Verificar K / L mínimos");
         private readonly Label lblKmin = new Label { AutoSize = true, ForeColor = Color.DarkBlue };
         private readonly DataGridView dgvCurvasVert = Grilla(true);
+        private readonly Button btnTerrenoYVista = Boton("Crear perfil de terreno + vista (1 paso)");
+        private readonly Button btnPicarPIV = Boton("Picar PIV en la vista de perfil");
+        private readonly Button btnLeerPIV = Boton("Leer PIV de la rasante");
+        private readonly Button btnLimpiarPIV = Boton("Limpiar grilla");
+        private readonly Button btnNombreRasante = Boton("Nombre libre (otra rasante)");
+        private readonly Button btnActualizarRasante = Boton("Actualizar rasante con la grilla");
+        private readonly Button btnAgregarPIV = Boton("Agregar PIV de la grilla a la rasante");
+        private readonly ComboBox cboVistaPerfil = Combo(true);
+        private readonly ComboBox cboTerrenoPerfil = Combo(true);
+        private readonly ComboBox cboEstiloPerfil = Combo(true);
+        private readonly Button btnEstiloPerfil = Boton("Aplicar estilo a la rasante");
+        private readonly ComboBox cboEstiloVista = Combo(true);
+        private readonly Button btnEstiloVista = Boton("Aplicar estilo a la vista");
+        private readonly ComboBox cboEtiqConvexa = Combo(true);
+        private readonly ComboBox cboEtiqConcava = Combo(true);
+        private readonly ComboBox cboEtiqTangente = Combo(true);
+        private readonly CheckBox chkEtiqTangente = Check("Etiquetar también las tangentes (pendientes)", true);
+        private readonly Button btnEtiquetasVert = Boton("Etiquetar curvas convexas / cóncavas");
+        private readonly CheckBox chkBandaTN = Check("Cotas de terreno", true);
+        private readonly CheckBox chkBandaRas = Check("Cotas de rasante", true);
+        private readonly CheckBox chkBandaCR = Check("Altura de corte / relleno", true);
+        private readonly CheckBox chkBandaGH = Check("Geometría horizontal (curvas)", true);
+        private readonly CheckBox chkBandaGV = Check("Geometría vertical (tangentes y curvas)", true);
+        private readonly CheckBox chkReemplazarBandas = Check("Reemplazar las bandas actuales", true);
+        private readonly ComboBox cboBandaDatos = Combo(true);
+        private readonly ComboBox cboBandaCR = Combo(true);
+        private readonly ComboBox cboBandaGH = Combo(true);
+        private readonly ComboBox cboBandaGV = Combo(true);
+        private readonly NumericUpDown numBandaMayor = Numero(1, 1000, 20, 1);
+        private readonly NumericUpDown numBandaMenor = Numero(1, 1000, 10, 1);
+        private readonly Button btnBandas = Boton("Configurar bandas de la vista");
+        private readonly ComboBox cboFormaCorte = Combo(true);
+        private readonly ComboBox cboFormaRelleno = Combo(true);
+        private readonly Button btnAchurarCorte = Boton("Achurar CORTE");
+        private readonly Button btnAchurarRelleno = Boton("Achurar RELLENO");
+        private readonly CheckedListBox clbSuperiores = ListaMarcable();
+        private readonly CheckedListBox clbInferiores = ListaMarcable();
+        private readonly TextBox txtNombreAchurado = Texto("ACHURADO 1");
+        private readonly ComboBox cboFormaAchurado = Combo(true);
+        private readonly Button btnAchurarPers = Boton("Crear achurado personalizado");
+        private readonly Button btnQuitarAchurado = Boton("Quitar achurado (por nombre)");
+        private readonly Button btnListarAchurados = Boton("Listar achurados de la vista");
+        private readonly CheckedListBox clbSupCombinar = ListaMarcable();
+        private readonly ComboBox cboFormaEstrato = Combo(true);
+        private readonly Button btnCombinarSup = Boton("Achurar combinación de superficies (estratos)");
 
         // ------------------------- Pestaña 4 ---------------------------------
         private readonly TextBox txtCarpetaPKT = Texto();
@@ -205,7 +266,7 @@ namespace VialPeru.Plugin.UI
         // =====================================================================
         public frmVialDG2018()
         {
-            Text = "VIAL PERÚ DG-2018 AUTOMATOR - Civil 3D";
+            Text = $"BIM_ROMS_C3D - Civil 3D  ·  {Licencia.Empresa} · {Licencia.Autor}";
             Size = new Size(1320, 900);
             MinimumSize = new Size(1050, 680);
             StartPosition = FormStartPosition.CenterScreen;
@@ -246,7 +307,11 @@ namespace VialPeru.Plugin.UI
             lblDocumento.Spring = true;
             lblDocumento.TextAlign = ContentAlignment.MiddleRight;
             lblDocumento.ForeColor = Color.FromArgb(148, 163, 184);
-            estado.Items.AddRange(new ToolStripItem[] { lblEstado, prgEstado, lblDocumento });
+            var lic = Licencia.Estado();
+            lblLicencia.Text = lic.Valida ? $"🔑 Licencia BIM_ROMS: {lic.DiasRestantes} días" : "🔑 Sin licencia";
+            lblLicencia.ForeColor = lic.Valida && lic.DiasRestantes > 15 ? Tema.Exito : Tema.Alerta;
+            lblLicencia.Font = Tema.FuenteNegrita;
+            estado.Items.AddRange(new ToolStripItem[] { lblEstado, prgEstado, lblDocumento, lblLicencia });
 
             // ---- Ensamblado: la zona central se agrega al frente para que ocupe el espacio libre
             Controls.Add(split);
@@ -323,6 +388,13 @@ namespace VialPeru.Plugin.UI
             g.Par("Etiqueta curva menor", cboEtiquetaMenor);
             g.Par("Separación de etiquetas (m)", numSeparacionEtiq);
             g.Botones(btnContorno, btnEtiquetarCurvas);
+            g.Seccion("Curvas de nivel por recorrido (alineamiento guía)");
+            g.Par("Nombre del recorrido", txtNombreRecorrido);
+            g.Botones(btnCrearRecorrido);
+            g.Par("Alineamiento de recorrido", cboRecorrido);
+            g.Par("Paso de muestreo (m)", numPasoRecorrido);
+            g.Par("", chkLineaEtiquetas);
+            g.Botones(btnEtiquetarRecorrido);
         }
 
         private void ConstruirTabAlineamiento()
@@ -334,6 +406,20 @@ namespace VialPeru.Plugin.UI
             cboZonaPeralte.Items.AddRange(Enum.GetNames(typeof(ZonaPeralte)));
             cboZonaPeralte.SelectedItem = ZonaPeralte.RuralPlanoOnduladoAccidentado.ToString();
 
+            dgvPIs.Columns.Add("PI", "PI");
+            var colTipo = new DataGridViewComboBoxColumn { Name = "Tipo", HeaderText = "Tipo de curva", FlatStyle = FlatStyle.Flat };
+            colTipo.Items.AddRange(TiposCurvaHorizontal);
+            dgvPIs.Columns.Add(colTipo);
+            dgvPIs.Columns.Add("Radio", "Radio (m, 0=Rmín)");
+            dgvPIs.Columns.Add("LeEnt", "Le entrada (m, 0=DG)");
+            dgvPIs.Columns.Add("LeSal", "Le salida (m, 0=igual)");
+            dgvPIs.Columns.Add("Defl", "Deflexión (°)");
+            dgvPIs.Columns.Add("Actual", "Curva actual");
+            dgvPIs.Columns["PI"].ReadOnly = dgvPIs.Columns["Defl"].ReadOnly = dgvPIs.Columns["Actual"].ReadOnly = true;
+            dgvPIs.AllowUserToAddRows = false;
+            dgvPIs.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvPIs.DataError += (s, e) => e.ThrowException = false;
+
             var g = new Grilla4(tabPrincipal, "2 · Alineamiento DG-2018");
             g.Seccion("Criterios de diseño DG-2018");
             g.Par("Clasificación de la vía", cboClasificacion);
@@ -344,40 +430,109 @@ namespace VialPeru.Plugin.UI
             g.Par("Carriles que giran / totales", Juntar(numCarrilesGiran, numCarrilesTotales));
             g.Par("", chkEspirales);
             g.Par("Radio por defecto (m, 0=Rmín)", numRadioDefecto);
-            g.Par("Radios por PI (m, separados por ;)", txtRadiosPorPI);
             g.Ancho(lblCriterios);
             g.Seccion("Crear / editar alineamiento");
             g.Par("Nombre", txtNombreAlineamiento);
             g.Botones(btnAlinPolilinea, btnAlinDesdeCero);
             g.Par("Alineamiento", cboAlineamiento);
+            g.Seccion("Curvas horizontales por PI (Espiral-Curva-Espiral, Circular, Espiral-Espiral)");
+            g.Ancho(Nota("1) 'Leer PIs' llena la grilla con Rmín y Le mín DG-2018.  2) Cambie Tipo, Radio y Le de cada PI (0 = valor DG-2018).  3) 'Insertar curvas'."));
+            g.Botones(btnLeerPIs);
+            g.Relleno(dgvPIs, 200);
+            g.Par("", chkReemplazarCurvas);
             g.Botones(btnInsertarCurvas, btnVerificarAlin, btnEtiquetarAlin, btnPeralte, btnExportarVerif);
-            g.Relleno(dgvCurvas, 260);
+            g.Relleno(dgvCurvas, 220);
+            g.Seccion("Offset del alineamiento a ambos lados");
+            g.Par("Izquierda (m, varios con ;)", txtOffIzq);
+            g.Par("Derecha (m, varios con ;)", txtOffDer);
+            g.Par("Estilo de los offsets", cboEstiloOffset);
+            g.Botones(btnOffsets);
+            g.Seccion("Estilo del alineamiento");
+            g.Par("Estilo de alineamiento", cboEstiloAlin);
+            g.Par("Conjunto de etiquetas", cboEtiqAlin);
+            g.Botones(btnAplicarEstiloAlin);
+            g.Seccion("Comandos de la cinta Alignment (se aplican al alineamiento elegido)");
+            var cinta = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(980, 0), Margin = Padding.Empty };
+            foreach (var c in ComandosCinta.Alineamiento)
+            {
+                var b = Boton(c.Texto);
+                b.Tag = c;
+                b.Click += (s, e) =>
+                {
+                    try { ComandosCinta.Enviar(IdOpcional(cboAlineamiento), (ComandoCinta)((Button)s).Tag); }
+                    catch (Exception ex) { Log.Error("Comando de cinta", ex); }
+                };
+                cinta.Controls.Add(b);
+            }
+            g.Ancho(cinta);
         }
 
         private void ConstruirTabPerfil()
         {
             dgvPIV.Columns.Add("Progresiva", "Progresiva (m)");
             dgvPIV.Columns.Add("Cota", "Cota (m)");
+            var colTipo = new DataGridViewComboBoxColumn { Name = "Tipo", HeaderText = "Curva", FlatStyle = FlatStyle.Flat };
+            colTipo.Items.AddRange(TiposCurvaVertical);
+            dgvPIV.Columns.Add(colTipo);
             dgvPIV.Columns.Add("L", "L curva (m, 0=DG)");
             dgvPIV.Columns.Add("L2", "L salida asim. (m)");
+            dgvPIV.Columns.Add("R", "Radio circular (m, 0=auto)");
+            dgvPIV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvPIV.DefaultValuesNeeded += (s, e) => { e.Row.Cells["Tipo"].Value = TiposCurvaVertical[0]; e.Row.Cells["L"].Value = 0; e.Row.Cells["L2"].Value = 0; e.Row.Cells["R"].Value = 0; };
+            dgvPIV.DataError += (s, e) => e.ThrowException = false;
 
             var g = new Grilla4(tabPrincipal, "3 · Perfil y rasante");
             g.Seccion("Perfil de terreno y vista de perfil");
             g.Par("Alineamiento", cboAlinPerfil);
             g.Par("Superficie (terreno)", cboSupPerfil);
             g.Par("Nombre perfil terreno", txtNombrePerfilTN);
-            g.Botones(btnPerfilTerreno, btnVistaPerfil);
-            g.Seccion("Rasante (perfil de diseño)");
+            g.Botones(btnTerrenoYVista, btnPerfilTerreno, btnVistaPerfil);
+            g.Par("Vista de perfil", cboVistaPerfil);
+            g.Par("Perfil de terreno (TN)", cboTerrenoPerfil);
+            g.Seccion("Rasante (perfil de diseño) · PIV verticales con parábolas o curvas circulares");
             g.Par("Método", Juntar(rbMetodoA, rbMetodoB));
             g.Par("Velocidad de diseño (km/h)", numVelPerfil);
             g.Par("", chkAdelantamiento);
             g.Ancho(lblKmin);
-            g.Par("Nombre de rasante", txtNombreRasante);
-            g.Relleno(dgvPIV, 150);
+            g.Par("Nombre de rasante", Juntar(txtNombreRasante, btnNombreRasante));
+            g.Ancho(Nota("Ingrese los PIV en la grilla o use 'Picar PIV'. Curva: Parábola, Parábola asimétrica, Circular o Sin curva. L = 0 usa el K mínimo DG-2018."));
+            g.Botones(btnPicarPIV, btnLeerPIV, btnLimpiarPIV);
+            g.Relleno(dgvPIV, 220);
             g.Botones(btnCrearRasante);
             g.Par("Rasante existente", cboRasante);
-            g.Botones(btnContinuarRasante, btnVerificarRasante);
+            g.Botones(btnActualizarRasante, btnAgregarPIV, btnContinuarRasante, btnVerificarRasante);
             g.Relleno(dgvCurvasVert, 160);
+
+            g.Seccion("Estilos y etiquetas de curvas verticales (convexas y cóncavas)");
+            g.Par("Estilo de rasante", Juntar(cboEstiloPerfil, btnEstiloPerfil));
+            g.Par("Estilo de vista de perfil", Juntar(cboEstiloVista, btnEstiloVista));
+            g.Par("Etiqueta curva convexa (cresta)", cboEtiqConvexa);
+            g.Par("Etiqueta curva cóncava (columpio)", cboEtiqConcava);
+            g.Par("Etiqueta de tangente", cboEtiqTangente);
+            g.Par("", chkEtiqTangente);
+            g.Botones(btnEtiquetasVert);
+
+            g.Seccion("Bandas del perfil (guitarra): terreno, rasante, corte/relleno y geometría");
+            g.Par("Bandas a crear", Juntar(chkBandaTN, chkBandaRas, chkBandaCR));
+            g.Par("", Juntar(chkBandaGH, chkBandaGV, chkReemplazarBandas));
+            g.Par("Estilo banda de cotas", cboBandaDatos);
+            g.Par("Estilo banda corte/relleno", cboBandaCR);
+            g.Par("Estilo geometría horizontal", cboBandaGH);
+            g.Par("Estilo geometría vertical", cboBandaGV);
+            g.Par("Intervalo mayor / menor (m)", Juntar(numBandaMayor, numBandaMenor));
+            g.Botones(btnBandas);
+
+            g.Seccion("Achurados (hatch) entre superficies y perfiles");
+            g.Par("Forma de corte / relleno", Juntar(cboFormaCorte, cboFormaRelleno));
+            g.Botones(btnAchurarCorte, btnAchurarRelleno);
+            g.Par("Límites superiores", clbSuperiores);
+            g.Par("Límites inferiores", clbInferiores);
+            g.Par("Nombre del achurado", txtNombreAchurado);
+            g.Par("Forma (Shape style)", cboFormaAchurado);
+            g.Botones(btnAchurarPers, btnQuitarAchurado, btnListarAchurados);
+            g.Par("Superficies (arriba → abajo)", clbSupCombinar);
+            g.Par("Forma de los estratos", cboFormaEstrato);
+            g.Botones(btnCombinarSup);
         }
 
         private void ConstruirTabCorredor()
@@ -524,6 +679,12 @@ namespace VialPeru.Plugin.UI
             btnEtiquetarCurvas.Click += (s, e) => Ejecutar("Etiquetar curvas", () =>
                 modPuntosSuperficie.EtiquetarCurvasNivel(Id(cboSuperficie, "una superficie"), _estilos, cboEtiquetaMayor.Text, cboEtiquetaMenor.Text, D(numSeparacionEtiq)), refrescar: false);
 
+            btnCrearRecorrido.Click += (s, e) => Ejecutar("Alineamiento de recorrido", () =>
+                modAlineamientoDG2018.CrearDesdeCero(txtNombreRecorrido.Text, _estilos, Parametros(), sinCurvas: true));
+            btnEtiquetarRecorrido.Click += (s, e) => Ejecutar("Curvas por recorrido", () =>
+                modPuntosSuperficie.EtiquetarCurvasPorRecorrido(Id(cboSuperficie, "una superficie"), Id(cboRecorrido, "el alineamiento de recorrido"),
+                    cboEtiquetaMayor.Text, cboEtiquetaMenor.Text, D(numPasoRecorrido), chkLineaEtiquetas.Checked), refrescar: false);
+
             // ---- Pestaña 2
             foreach (Control c in new Control[] { cboClasificacion, cboOrografia, cboZonaPeralte })
                 ((ComboBox)c).SelectedIndexChanged += (s, e) => ActualizarCriterios();
@@ -547,6 +708,15 @@ namespace VialPeru.Plugin.UI
                 MostrarVerificacion();
             });
             btnVerificarAlin.Click += (s, e) => Ejecutar("Verificar alineamiento", MostrarVerificacion, refrescar: false);
+            btnLeerPIs.Click += (s, e) => Ejecutar("Leer PIs", () =>
+            {
+                var pis = modAlineamientoDG2018.LeerPIs(Id(cboAlineamiento, "un alineamiento"), Parametros());
+                BeginInvoke(new Action(() => MostrarPIs(pis)));
+            }, refrescar: false);
+            btnOffsets.Click += (s, e) => Ejecutar("Offsets", () =>
+                modAlineamientoDG2018.CrearOffsets(Id(cboAlineamiento, "un alineamiento"), Numeros(txtOffIzq.Text), Numeros(txtOffDer.Text), cboEstiloOffset.Text));
+            btnAplicarEstiloAlin.Click += (s, e) => Ejecutar("Estilo de alineamiento", () =>
+                modAlineamientoDG2018.AplicarEstilo(Id(cboAlineamiento, "un alineamiento"), cboEstiloAlin.Text, cboEtiqAlin.Text), refrescar: false);
             btnEtiquetarAlin.Click += (s, e) => Ejecutar("Etiquetar alineamiento", () => modAlineamientoDG2018.EtiquetarAlineamiento(Id(cboAlineamiento, "un alineamiento"), _estilos), refrescar: false);
             btnPeralte.Click += (s, e) => Ejecutar("Peralte", () =>
             {
@@ -561,7 +731,74 @@ namespace VialPeru.Plugin.UI
             };
 
             // ---- Pestaña 3
-            cboAlinPerfil.SelectedIndexChanged += (s, e) => LlenarPerfiles(cboAlinPerfil, cboRasante);
+            cboAlinPerfil.SelectedIndexChanged += (s, e) => LlenarPestanaPerfil();
+            btnTerrenoYVista.Click += (s, e) => Ejecutar("Terreno + vista de perfil", () =>
+                modPerfilRasante.TerrenoYVista(Id(cboAlinPerfil, "un alineamiento"), Id(cboSupPerfil, "una superficie"), txtNombrePerfilTN.Text, _estilos));
+            btnNombreRasante.Click += (s, e) => Ejecutar("Nombre de rasante", () =>
+            {
+                string n = modPerfilRasante.SiguienteNombreRasante(Id(cboAlinPerfil, "un alineamiento"), txtNombreRasante.Text);
+                BeginInvoke(new Action(() => txtNombreRasante.Text = n));
+            }, refrescar: false);
+            btnPicarPIV.Click += (s, e) => Ejecutar("Picar PIV", () =>
+            {
+                var v = modPerfilRasante.PicarPIV();
+                BeginInvoke(new Action(() => MostrarPIV(v, agregar: true)));
+            }, refrescar: false);
+            btnLeerPIV.Click += (s, e) => Ejecutar("Leer PIV", () =>
+            {
+                var v = modPerfilRasante.LeerPIV(Id(cboRasante, "una rasante"));
+                BeginInvoke(new Action(() => MostrarPIV(v, agregar: false)));
+            }, refrescar: false);
+            btnLimpiarPIV.Click += (s, e) => dgvPIV.Rows.Clear();
+            btnActualizarRasante.Click += (s, e) => Ejecutar("Actualizar rasante", () =>
+            {
+                ObjectId pr = Id(cboRasante, "una rasante");
+                modPerfilRasante.ActualizarRasante(pr, LeerPIV(), D(numVelPerfil), chkAdelantamiento.Checked);
+                var filas = modPerfilRasante.VerificarRasante(pr, D(numVelPerfil), chkAdelantamiento.Checked);
+                BeginInvoke(new Action(() => dgvCurvasVert.DataSource = filas));
+            });
+            btnAgregarPIV.Click += (s, e) => Ejecutar("Agregar PIV", () =>
+                modPerfilRasante.AgregarPIV(Id(cboRasante, "una rasante"), LeerPIV(minimo: 1), D(numVelPerfil), chkAdelantamiento.Checked));
+            btnEstiloPerfil.Click += (s, e) => Ejecutar("Estilo de rasante", () =>
+                modPerfilBandasAchurado.AplicarEstiloPerfil(Id(cboRasante, "una rasante"), cboEstiloPerfil.Text), refrescar: false);
+            btnEstiloVista.Click += (s, e) => Ejecutar("Estilo de vista", () =>
+                modPerfilBandasAchurado.AplicarEstiloVista(Id(cboVistaPerfil, "una vista de perfil"), cboEstiloVista.Text), refrescar: false);
+            btnEtiquetasVert.Click += (s, e) => Ejecutar("Etiquetas verticales", () =>
+                modPerfilBandasAchurado.EtiquetarCurvasVerticales(Id(cboVistaPerfil, "una vista de perfil"), Id(cboRasante, "una rasante"),
+                    cboEtiqConvexa.Text, cboEtiqConcava.Text, chkEtiqTangente.Checked ? cboEtiqTangente.Text : null), refrescar: false);
+            btnBandas.Click += (s, e) => Ejecutar("Bandas", () =>
+                modPerfilBandasAchurado.ConfigurarBandas(Id(cboVistaPerfil, "una vista de perfil"), IdOpcional(cboTerrenoPerfil), IdOpcional(cboRasante),
+                    new OpcionesBandas
+                    {
+                        Reemplazar = chkReemplazarBandas.Checked,
+                        CotasTerreno = chkBandaTN.Checked, CotasRasante = chkBandaRas.Checked, CorteRelleno = chkBandaCR.Checked,
+                        GeometriaHorizontal = chkBandaGH.Checked, GeometriaVertical = chkBandaGV.Checked,
+                        EstiloDatos = cboBandaDatos.Text, EstiloCorteRelleno = cboBandaCR.Text,
+                        EstiloGeoHorizontal = cboBandaGH.Text, EstiloGeoVertical = cboBandaGV.Text,
+                        IntervaloMayor = D(numBandaMayor), IntervaloMenor = D(numBandaMenor)
+                    }), refrescar: false);
+            btnAchurarCorte.Click += (s, e) => Ejecutar("Achurar corte", () =>
+                modPerfilBandasAchurado.AchurarCorte(Id(cboVistaPerfil, "una vista de perfil"), Id(cboTerrenoPerfil, "el perfil de terreno"),
+                    Id(cboRasante, "una rasante"), cboFormaCorte.Text), refrescar: false);
+            btnAchurarRelleno.Click += (s, e) => Ejecutar("Achurar relleno", () =>
+                modPerfilBandasAchurado.AchurarRelleno(Id(cboVistaPerfil, "una vista de perfil"), Id(cboTerrenoPerfil, "el perfil de terreno"),
+                    Id(cboRasante, "una rasante"), cboFormaRelleno.Text), refrescar: false);
+            btnAchurarPers.Click += (s, e) => Ejecutar("Achurado personalizado", () =>
+            {
+                var limites = clbSuperiores.CheckedItems.Cast<ItemEstilo>().Select(i => new LimiteAchurado { PerfilId = i.Id, Superior = true })
+                    .Concat(clbInferiores.CheckedItems.Cast<ItemEstilo>().Select(i => new LimiteAchurado { PerfilId = i.Id, Superior = false })).ToList();
+                modPerfilBandasAchurado.AchurarVarios(Id(cboVistaPerfil, "una vista de perfil"), txtNombreAchurado.Text, limites, cboFormaAchurado.Text);
+            }, refrescar: false);
+            btnQuitarAchurado.Click += (s, e) => Ejecutar("Quitar achurado", () =>
+                modPerfilBandasAchurado.QuitarAchurado(Id(cboVistaPerfil, "una vista de perfil"), txtNombreAchurado.Text), refrescar: false);
+            btnListarAchurados.Click += (s, e) => Ejecutar("Listar achurados", () =>
+            {
+                var l = modPerfilBandasAchurado.Achurados(Id(cboVistaPerfil, "una vista de perfil"));
+                Log.Info(l.Count == 0 ? "La vista no tiene achurados." : "Achurados: " + string.Join("  |  ", l));
+            }, refrescar: false);
+            btnCombinarSup.Click += (s, e) => Ejecutar("Combinación de superficies", () =>
+                modPerfilBandasAchurado.CombinarSuperficies(Id(cboAlinPerfil, "un alineamiento"), Id(cboVistaPerfil, "una vista de perfil"),
+                    clbSupCombinar.CheckedItems.Cast<ItemEstilo>().Select(i => i.Id).ToList(), cboFormaEstrato.Text, _estilos));
             numVelPerfil.ValueChanged += (s, e) => ActualizarKmin();
             chkAdelantamiento.CheckedChanged += (s, e) => ActualizarKmin();
             btnPerfilTerreno.Click += (s, e) => Ejecutar("Perfil de terreno", () =>
@@ -572,6 +809,7 @@ namespace VialPeru.Plugin.UI
             {
                 var v = LeerPIV();
                 ObjectId al = Id(cboAlinPerfil, "un alineamiento");
+                // Para crear otra rasante en el mismo perfil basta con volver a pulsar: el nombre se numera solo si ya existe.
                 ObjectId pr = rbMetodoA.Checked
                     ? modPerfilRasante.RasantePorPIV(al, txtNombreRasante.Text, v, D(numVelPerfil), chkAdelantamiento.Checked, _estilos)
                     : modPerfilRasante.RasantePorTangentes(al, txtNombreRasante.Text, v, D(numVelPerfil), chkAdelantamiento.Checked, _estilos);
@@ -802,7 +1040,9 @@ namespace VialPeru.Plugin.UI
             var sup = modPuntosSuperficie.Superficies();
             foreach (var c in new[] { cboSuperficie, cboSupPerfil, cboTerrenoCorr, cboTerrenoMet, cboDatumMet }) Rellenar(c, sup);
             var alin = modAlineamientoDG2018.Alineamientos();
-            foreach (var c in new[] { cboAlineamiento, cboAlinPerfil, cboAlinCorr, cboAlinSec, cboAlinMet }) Rellenar(c, alin);
+            foreach (var c in new[] { cboAlineamiento, cboAlinPerfil, cboAlinCorr, cboAlinSec, cboAlinMet, cboRecorrido }) Rellenar(c, alin);
+            RellenarChecked(clbSupCombinar, sup);
+            LlenarPestanaPerfil();
             Rellenar(cboEnsamblaje, modCorredorPKT.Ensamblajes());
             var corr = modCorredorPKT.Corredores();
             Rellenar(cboCorredor, corr);
@@ -824,6 +1064,82 @@ namespace VialPeru.Plugin.UI
                 Rellenar(cboEtiquetaMenor, et);
             }
             foreach (var kv in cboEstilo) _estilos[kv.Key] = kv.Value.Text;
+
+            List<ItemEstilo> L(CategoriaEstilo c) => todos.TryGetValue(c, out var l) ? l : new List<ItemEstilo>();
+            Rellenar(cboEstiloOffset, L(CategoriaEstilo.Alineamiento));
+            Rellenar(cboEstiloAlin, L(CategoriaEstilo.Alineamiento));
+            Rellenar(cboEtiqAlin, L(CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
+            Rellenar(cboEstiloPerfil, L(CategoriaEstilo.Perfil));
+            Rellenar(cboEstiloVista, L(CategoriaEstilo.VistaPerfil));
+            foreach (var c in new[] { cboEtiqConvexa, cboEtiqConcava }) Rellenar(c, L(CategoriaEstilo.EtiquetaCurvaVertical));
+            Preferir(cboEtiqConvexa, "crest", "convex", "cresta");
+            Preferir(cboEtiqConcava, "sag", "concav", "columpio");
+            Rellenar(cboEtiqTangente, L(CategoriaEstilo.EtiquetaTangenteVertical));
+            foreach (var c in new[] { cboBandaDatos, cboBandaCR }) Rellenar(c, L(CategoriaEstilo.BandaDatosPerfil));
+            Preferir(cboBandaDatos, "elev", "cota");
+            Preferir(cboBandaCR, "cut", "fill", "corte", "relleno");
+            Rellenar(cboBandaGH, L(CategoriaEstilo.BandaGeometriaHorizontal));
+            Rellenar(cboBandaGV, L(CategoriaEstilo.BandaGeometriaVertical));
+            foreach (var c in new[] { cboFormaCorte, cboFormaRelleno, cboFormaAchurado, cboFormaEstrato }) Rellenar(c, L(CategoriaEstilo.Forma));
+            Preferir(cboFormaCorte, "cut", "corte", "desmonte");
+            Preferir(cboFormaRelleno, "fill", "relleno", "terraplen");
+        }
+
+        /// <summary>Selecciona el primer elemento cuyo nombre contiene alguna de las claves (si el usuario aún no eligió otro).</summary>
+        private static void Preferir(ComboBox c, params string[] claves)
+        {
+            for (int i = 0; i < c.Items.Count; i++)
+                if (claves.Any(k => c.Items[i].ToString().IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0)) { c.SelectedIndex = i; return; }
+        }
+
+        /// <summary>Llena rasantes, perfiles de terreno, vistas de perfil y listas de límites del alineamiento elegido.</summary>
+        private void LlenarPestanaPerfil()
+        {
+            if (cboAlinPerfil.SelectedItem is not ItemEstilo a)
+            {
+                foreach (var c in new[] { cboRasante, cboTerrenoPerfil, cboVistaPerfil }) c.Items.Clear();
+                return;
+            }
+            try
+            {
+                var perfiles = modPerfilRasante.Perfiles(a.Id);
+                Rellenar(cboRasante, perfiles);
+                Rellenar(cboTerrenoPerfil, perfiles);
+                Preferir(cboTerrenoPerfil, "TN", "terreno", "EG", "existing");
+                Rellenar(cboVistaPerfil, modPerfilRasante.VistasPerfil(a.Id));
+                RellenarChecked(clbSuperiores, perfiles);
+                RellenarChecked(clbInferiores, perfiles);
+            }
+            catch (Exception ex) { Log.Error("Listar perfiles", ex); }
+        }
+
+        private static readonly object[] TiposCurvaVertical = { "Parábola", "Parábola asimétrica", "Circular", "Sin curva" };
+        private static readonly object[] TiposCurvaHorizontal = { "Espiral-Curva-Espiral", "Circular", "Espiral-Espiral", "Sin curva" };
+
+        private static TipoCurvaRasante ATipoVertical(object v) => Array.IndexOf(TiposCurvaVertical, v) switch
+        {
+            1 => TipoCurvaRasante.ParabolaAsimetrica, 2 => TipoCurvaRasante.Circular, 3 => TipoCurvaRasante.SinCurva, _ => TipoCurvaRasante.Parabola
+        };
+
+        private static TipoCurvaPI ATipoHorizontal(object v) => Array.IndexOf(TiposCurvaHorizontal, v) switch
+        {
+            1 => TipoCurvaPI.Circular, 2 => TipoCurvaPI.EspiralEspiral, 3 => TipoCurvaPI.SinCurva, _ => TipoCurvaPI.EspiralCurvaEspiral
+        };
+
+        /// <summary>Pone los PIV en la grilla (reemplazando o agregando).</summary>
+        private void MostrarPIV(IList<VerticePIV> v, bool agregar)
+        {
+            if (!agregar) dgvPIV.Rows.Clear();
+            foreach (var x in v)
+                dgvPIV.Rows.Add(x.Progresiva, x.Cota, TiposCurvaVertical[(int)x.Tipo], x.LongitudCurva, x.LongitudSalida, x.Radio);
+        }
+
+        /// <summary>Pone los PI del alineamiento en la grilla de curvas horizontales.</summary>
+        private void MostrarPIs(IList<CurvaPI> pis)
+        {
+            dgvPIs.Rows.Clear();
+            foreach (var p in pis)
+                dgvPIs.Rows.Add(p.PI, TiposCurvaHorizontal[(int)p.Tipo], p.Radio, p.LeEntrada, p.LeSalida, p.Deflexion, p.CurvaActual);
         }
 
         private void LlenarPerfiles(ComboBox alin, ComboBox perfiles)
@@ -904,8 +1220,19 @@ namespace VialPeru.Plugin.UI
                 UsarEspirales = chkEspirales.Checked,
                 RadioPorDefecto = D(numRadioDefecto)
             };
-            foreach (string t in txtRadiosPorPI.Text.Split(new[] { ';', '|' }, StringSplitOptions.RemoveEmptyEntries))
-                if (double.TryParse(t.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double r)) p.RadiosPorPI.Add(r);
+            p.ReemplazarCurvas = chkReemplazarCurvas.Checked;
+            foreach (DataGridViewRow r in dgvPIs.Rows)
+            {
+                if (r.IsNewRow || r.Cells[0].Value == null) continue;
+                p.CurvasPorPI.Add(new CurvaPI
+                {
+                    PI = (int)Num(r.Cells[0].Value),
+                    Tipo = ATipoHorizontal(r.Cells[1].Value),
+                    Radio = Num(r.Cells[2].Value),
+                    LeEntrada = Num(r.Cells[3].Value),
+                    LeSalida = Num(r.Cells[4].Value)
+                });
+            }
             return p;
         }
 
@@ -936,19 +1263,31 @@ namespace VialPeru.Plugin.UI
             FactorCompactacion = D(numCompactacion)
         };
 
-        private List<VerticePIV> LeerPIV()
+        private List<VerticePIV> LeerPIV(int minimo = 2)
         {
             var v = new List<VerticePIV>();
             foreach (DataGridViewRow r in dgvPIV.Rows)
             {
                 if (r.IsNewRow) continue;
-                double Celda(int i) => double.TryParse(Convert.ToString(r.Cells[i].Value)?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : 0;
-                if (r.Cells[0].Value == null || r.Cells[1].Value == null) continue;
-                v.Add(new VerticePIV { Progresiva = Celda(0), Cota = Celda(1), LongitudCurva = Celda(2), LongitudSalida = Celda(3) });
+                if (r.Cells["Progresiva"].Value == null || r.Cells["Cota"].Value == null) continue;
+                v.Add(new VerticePIV
+                {
+                    Progresiva = Num(r.Cells["Progresiva"].Value), Cota = Num(r.Cells["Cota"].Value),
+                    Tipo = ATipoVertical(r.Cells["Tipo"].Value),
+                    LongitudCurva = Num(r.Cells["L"].Value), LongitudSalida = Num(r.Cells["L2"].Value), Radio = Num(r.Cells["R"].Value)
+                });
             }
-            if (v.Count < 2) throw new InvalidOperationException("Ingrese al menos 2 vértices (progresiva y cota) en la grilla.");
+            if (v.Count < minimo)
+                throw new InvalidOperationException(minimo == 1 ? "Ingrese al menos 1 PIV en la grilla."
+                    : "Ingrese al menos 2 vértices (progresiva y cota) en la grilla, o use 'Picar PIV en la vista de perfil'.");
             return v.OrderBy(x => x.Progresiva).ToList();
         }
+
+        private static double Num(object o)
+            => double.TryParse(Convert.ToString(o, CultureInfo.InvariantCulture)?.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : 0;
+
+        private static List<double> Numeros(string t)
+            => t.Split(new[] { ';', '|', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(Num).Where(x => x > 0).ToList();
 
         private string NombreGrupo() => string.IsNullOrWhiteSpace(cboGrupoPuntos.Text) ? "TOPOGRAFIA" : cboGrupoPuntos.Text.Trim();
 
@@ -1012,6 +1351,9 @@ namespace VialPeru.Plugin.UI
             l.Items.Clear();
             foreach (var i in items) l.Items.Add(i, marcados.Contains(i.Nombre));
         }
+
+        private static Label Nota(string t) => new Label { Text = "ℹ  " + t, AutoSize = true, MaximumSize = new Size(980, 0), ForeColor = Tema.TextoSuave, Margin = new Padding(0, 4, 0, 6) };
+        private static CheckedListBox ListaMarcable() => new CheckedListBox { Width = 420, Height = 96, CheckOnClick = true, IntegralHeight = false };
 
         private static Button Boton(string t) => new Button { Text = t, AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
         private static TextBox Texto(string t = "") => new TextBox { Text = t, Width = 300 };
@@ -1098,7 +1440,12 @@ namespace VialPeru.Plugin.UI
                 _t.Controls.Add(c, 1, _fila++);
             }
 
-            public void Botones(params Button[] bs) => Ancho(Juntar(bs));
+            public void Botones(params Button[] bs)
+            {
+                var f = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(980, 0), Margin = Padding.Empty };
+                f.Controls.AddRange(bs);
+                Ancho(f);
+            }
 
             public void Ancho(Control c)
             {
@@ -1113,6 +1460,7 @@ namespace VialPeru.Plugin.UI
                 c.Height = alto;
                 c.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
                 c.Width = 920;
+                c.MinimumSize = new Size(900, alto);   // evita que la grilla se colapse dentro de la tabla autoajustable
                 Ancho(c);
             }
         }

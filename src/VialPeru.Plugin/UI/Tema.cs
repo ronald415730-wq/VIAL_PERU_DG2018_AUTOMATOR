@@ -96,11 +96,11 @@ namespace VialPeru.Plugin.UI
                 using (var f2 = new Font("Segoe UI", 9.5f))
                 {
                     TextRenderer.DrawText(g, "🛣", FuenteIcono, new Point(18, 18), Color.White);
-                    TextRenderer.DrawText(g, "VIAL PERÚ  ·  DG-2018 AUTOMATOR", f1, new Point(56, 10), Color.White);
-                    TextRenderer.DrawText(g, "Diseño geométrico de carreteras para Civil 3D  —  Manual DG-2018 (MTC Perú)", f2, new Point(59, 44), Color.FromArgb(191, 219, 254));
+                    TextRenderer.DrawText(g, "BIM_ROMS_C3D  ·  Diseño vial DG-2018", f1, new Point(56, 10), Color.White);
+                    TextRenderer.DrawText(g, "BIM_ROMS  ·  Ing. Ronald Muro Sandoval  —  Civil 3D · Manual DG-2018 (MTC Perú)", f2, new Point(59, 44), Color.FromArgb(191, 219, 254));
                 }
                 // insignia a la derecha
-                string ins = "Civil 3D · .NET";
+                string ins = "BIM_ROMS · Civil 3D";
                 using (var fi = new Font("Segoe UI Semibold", 9f))
                 {
                     Size t = TextRenderer.MeasureText(ins, fi);
@@ -143,7 +143,7 @@ namespace VialPeru.Plugin.UI
             barra.Paint += (s, e) =>
             {
                 using var f = new Font("Segoe UI", 8f);
-                TextRenderer.DrawText(e.Graphics, "Flujo: 0 → 6  ·  DG-2018 MTC", f, new Point(18, barra.Height - 26), Color.FromArgb(100, 116, 139));
+                TextRenderer.DrawText(e.Graphics, "BIM_ROMS_C3D  ·  Flujo 0 → 6", f, new Point(18, barra.Height - 26), Color.FromArgb(100, 116, 139));
             };
             return barra;
         }

@@ -22,6 +22,24 @@ using VialPeru.Plugin.Core;
 
 namespace VialPeru.Plugin.Modules
 {
+    /// <summary>Tipo de curva horizontal que se crea en un PI.</summary>
+    public enum TipoCurvaPI { EspiralCurvaEspiral, Circular, EspiralEspiral, SinCurva }
+
+    /// <summary>Valores de creación de la curva en un PI (fila de la grilla de PIs).</summary>
+    public sealed class CurvaPI
+    {
+        public int PI { get; set; }
+        public TipoCurvaPI Tipo { get; set; } = TipoCurvaPI.EspiralCurvaEspiral;
+        /// <summary>Radio (m). 0 = mayor entre Rmín DG-2018 y el radio por defecto.</summary>
+        public double Radio { get; set; }
+        /// <summary>Longitud de la espiral de entrada (m). 0 = Le mínima DG-2018.</summary>
+        public double LeEntrada { get; set; }
+        /// <summary>Longitud de la espiral de salida (m). 0 = igual a la de entrada.</summary>
+        public double LeSalida { get; set; }
+        public double Deflexion { get; set; }      // solo lectura informativa (grados)
+        public string CurvaActual { get; set; }    // solo lectura informativa
+    }
+
     /// <summary>Parámetros de diseño que el usuario fija en la pestaña 2.</summary>
     public sealed class ParametrosDisenoHorizontal
     {
@@ -35,6 +53,10 @@ namespace VialPeru.Plugin.Modules
         public bool UsarEspirales { get; set; } = true;
         /// <summary>Radio a usar en cada PI; 0 = el mayor entre Rmin y <see cref="RadioPorDefecto"/>.</summary>
         public List<double> RadiosPorPI { get; set; } = new List<double>();
+        /// <summary>Tipo, radio y espirales por PI (grilla). Si un PI no está aquí se usa el valor por defecto.</summary>
+        public List<CurvaPI> CurvasPorPI { get; set; } = new List<CurvaPI>();
+        /// <summary>Borra las curvas existentes antes de insertar las nuevas.</summary>
+        public bool ReemplazarCurvas { get; set; }
         public double RadioPorDefecto { get; set; } = 0;
         public double PeralteMaximo(DG2018 n) => n.PeralteMaximo(Zona);
     }
@@ -76,6 +98,7 @@ namespace VialPeru.Plugin.Modules
             {
                 var op = new PolylineOptions { PlineId = polilineaId, AddCurvesBetweenTangents = false, EraseExistingEntities = false };
                 ObjectId capa = CivilContext.Capa(tr, "C-ALIN-EJE", 1);
+                nombre = NombreLibre(tr, nombre);
                 ObjectId aid = Alignment.Create(CivilContext.CivDoc, op, nombre, ObjectId.Null, capa,
                     estilos.Id(tr, CategoriaEstilo.Alineamiento), estilos.Id(tr, CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
                 return aid;
@@ -86,7 +109,7 @@ namespace VialPeru.Plugin.Modules
         }
 
         /// <summary>Pide los PI en pantalla (Enter para terminar), crea las tangentes y luego las curvas.</summary>
-        public static ObjectId CrearDesdeCero(string nombre, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par)
+        public static ObjectId CrearDesdeCero(string nombre, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par, bool sinCurvas = false)
         {
             var ed = CivilContext.Ed;
             var pts = new List<Point3d>();
@@ -107,6 +130,7 @@ namespace VialPeru.Plugin.Modules
             ObjectId id = CivilContext.Ejecutar("Crear alineamiento", tr =>
             {
                 ObjectId capa = CivilContext.Capa(tr, "C-ALIN-EJE", 1);
+                nombre = NombreLibre(tr, nombre);
                 ObjectId aid = Alignment.Create(CivilContext.CivDoc, nombre, ObjectId.Null, capa,
                     estilos.Id(tr, CategoriaEstilo.Alineamiento), estilos.Id(tr, CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
                 var al = tr.Abrir<Alignment>(aid, OpenMode.ForWrite);
@@ -119,7 +143,7 @@ namespace VialPeru.Plugin.Modules
                 }
                 return aid;
             });
-            InsertarCurvas(id, par);
+            if (!sinCurvas) InsertarCurvas(id, par);
             Log.Info($"Alineamiento '{nombre}' creado con {pts.Count - 2} PI.");
             return id;
         }
@@ -141,8 +165,21 @@ namespace VialPeru.Plugin.Modules
                 double v = par.Velocidad, emax = par.PeralteMaximo(Norma);
                 double rmin = Norma.RadioMinimo(v, emax);
 
-                // Velocidad de diseño (requisito de Civil 3D para el peralte) y archivo de criterios.
+                // Velocidad de diseño (requisito de Civil 3D para el peralte).
                 if (al.DesignSpeeds.Count == 0) al.DesignSpeeds.Add(al.StartingStation, v);
+
+                if (par.ReemplazarCurvas)
+                {
+                    int borradas = 0;
+                    for (int i = al.Entities.Count - 1; i >= 0; i--)
+                    {
+                        AlignmentEntity e = al.Entities.GetEntityByOrder(i);
+                        if (e.EntityType == AlignmentEntityType.Line) continue;
+                        try { al.Entities.Remove(e); borradas++; }
+                        catch (Exception ex) { Log.Info($"No se pudo borrar una curva existente: {ex.Message}"); }
+                    }
+                    if (borradas > 0) Log.Info($"{borradas} curvas existentes borradas.");
+                }
 
                 // Pares de tangentes consecutivas (se capturan antes de modificar el alineamiento).
                 var tangentes = new List<AlignmentLine>();
@@ -154,36 +191,143 @@ namespace VialPeru.Plugin.Modules
                 {
                     AlignmentLine a = tangentes[i], b = tangentes[i + 1];
                     if (a.EntityAfter != b.EntityId) continue;   // ya hay una curva entre ellas
-                    double radio = i < par.RadiosPorPI.Count && par.RadiosPorPI[i] > 0
-                        ? par.RadiosPorPI[i]
-                        : Math.Max(rmin, par.RadioPorDefecto);
-                    if (radio < rmin) Log.Info($"PI {i + 1}: R = {radio:F1} m es menor que Rmin = {rmin:F0} m (DG-2018). Se respeta el valor indicado, pero no cumple.");
+                    CurvaPI c = par.CurvasPorPI.FirstOrDefault(x => x.PI == i + 1) ?? new CurvaPI
+                    {
+                        PI = i + 1,
+                        Tipo = par.UsarEspirales ? TipoCurvaPI.EspiralCurvaEspiral : TipoCurvaPI.Circular,
+                        Radio = i < par.RadiosPorPI.Count ? par.RadiosPorPI[i] : 0
+                    };
+                    if (c.Tipo == TipoCurvaPI.SinCurva) { Log.Info($"PI {c.PI}: sin curva (indicado en la grilla)."); continue; }
+                    double radio = c.Radio > 0 ? c.Radio : Math.Max(rmin, par.RadioPorDefecto);
+                    if (radio < rmin) Log.Info($"PI {c.PI}: R = {radio:F1} m es menor que Rmín = {rmin:F0} m (DG-2018). Se respeta el valor indicado, pero no cumple.");
                     double p = Norma.PeralteDiseno(v, radio, emax);
+                    double leMin = Norma.EspiralMinima(v, radio, p, par.AnchoCarril * par.CarrilesQueGiran).L;
+                    double le1 = c.LeEntrada > 0 ? c.LeEntrada : leMin;
+                    double le2 = c.LeSalida > 0 ? c.LeSalida : le1;
                     try
                     {
-                        if (par.UsarEspirales)
+                        switch (c.Tipo)
                         {
-                            var (ls, _) = Norma.EspiralMinima(v, radio, p, par.AnchoCarril * par.CarrilesQueGiran);
-                            al.Entities.AddFreeSCS(a.EntityId, b.EntityId, ls, ls, SpiralParamType.Length, radio, false, SpiralType.Clothoid);
-                            Log.Info($"PI {i + 1}: espiral-curva-espiral R = {radio:F1} m, Le = {ls:F1} m, p = {p:F1}%.");
-                        }
-                        else
-                        {
-                            al.Entities.AddFreeCurve(a.EntityId, b.EntityId, radio, CurveParamType.Radius, false, CurveType.Compound);
-                            Log.Info($"PI {i + 1}: curva circular R = {radio:F1} m, p = {p:F1}%.");
+                            case TipoCurvaPI.EspiralCurvaEspiral:
+                                al.Entities.AddFreeSCS(a.EntityId, b.EntityId, le1, le2, SpiralParamType.Length, radio, false, SpiralType.Clothoid);
+                                Log.Info($"PI {c.PI}: espiral-curva-espiral R = {radio:F1} m, Le = {le1:F1} / {le2:F1} m, p = {p:F1}%.");
+                                break;
+                            case TipoCurvaPI.EspiralEspiral:
+                                al.Entities.AddFreeSSBetweenTangents(a.EntityId, b.EntityId, le1, le2, SpiralParamType.Length, false, SpiralType.Clothoid);
+                                Log.Info($"PI {c.PI}: espiral-espiral Le = {le1:F1} / {le2:F1} m.");
+                                break;
+                            default:
+                                al.Entities.AddFreeCurve(a.EntityId, b.EntityId, radio, CurveParamType.Radius, false, CurveType.Compound);
+                                Log.Info($"PI {c.PI}: curva circular R = {radio:F1} m, p = {p:F1}%.");
+                                break;
                         }
                         creadas++;
                     }
                     catch (Exception ex)
                     {
-                        Log.Info($"PI {i + 1}: no cabe la curva con espirales ({ex.Message}). Se intenta curva circular.");
+                        Log.Info($"PI {c.PI}: no cabe la curva {c.Tipo} ({ex.Message}). Se intenta curva circular R = {radio:F1} m.");
                         try { al.Entities.AddFreeCurve(a.EntityId, b.EntityId, radio, CurveParamType.Radius, false, CurveType.Compound); creadas++; }
-                        catch (Exception ex2) { Log.Info($"PI {i + 1}: tampoco cabe la curva circular ({ex2.Message}). Reduzca el radio o alargue las tangentes."); }
+                        catch (Exception ex2) { Log.Info($"PI {c.PI}: tampoco cabe la curva circular ({ex2.Message}). Reduzca el radio o alargue las tangentes."); }
                     }
                 }
+                Log.Info($"{creadas} curvas insertadas.");
                 return creadas;
             });
         }
+
+        /// <summary>
+        /// Lee los PI del alineamiento (uno por cada par de tangentes consecutivas) con su deflexión,
+        /// la curva que ya tiene y valores de creación sugeridos (Rmín y Le mín DG-2018).
+        /// </summary>
+        public static List<CurvaPI> LeerPIs(ObjectId alineamientoId, ParametrosDisenoHorizontal par)
+        {
+            return CivilContext.Ejecutar("Leer PIs", tr =>
+            {
+                var al = tr.Abrir<Alignment>(alineamientoId);
+                double v = par.Velocidad, emax = par.PeralteMaximo(Norma);
+                double rmin = Math.Max(Norma.RadioMinimo(v, emax), par.RadioPorDefecto);
+                double p = Norma.PeralteDiseno(v, rmin, emax);
+                double le = Norma.EspiralMinima(v, rmin, p, par.AnchoCarril * par.CarrilesQueGiran).L;
+
+                var tang = new List<AlignmentLine>();
+                var entre = new List<string>();
+                for (int i = 0; i < al.Entities.Count; i++)
+                {
+                    var e = al.Entities.GetEntityByOrder(i);
+                    if (e is AlignmentLine ln) { tang.Add(ln); entre.Add(null); }
+                    else if (entre.Count > 0) entre[^1] = e.EntityType.ToString();
+                }
+                var lista = new List<CurvaPI>();
+                for (int i = 0; i < tang.Count - 1; i++)
+                {
+                    Vector2d d1 = tang[i].EndPoint - tang[i].StartPoint, d2 = tang[i + 1].EndPoint - tang[i + 1].StartPoint;
+                    double defl = Math.Abs(d1.GetAngleTo(d2)) * 180.0 / Math.PI;
+                    lista.Add(new CurvaPI
+                    {
+                        PI = i + 1,
+                        Tipo = par.UsarEspirales ? TipoCurvaPI.EspiralCurvaEspiral : TipoCurvaPI.Circular,
+                        Radio = Math.Ceiling(rmin),
+                        LeEntrada = par.UsarEspirales ? Math.Ceiling(le) : 0,
+                        LeSalida = par.UsarEspirales ? Math.Ceiling(le) : 0,
+                        Deflexion = Math.Round(defl, 4),
+                        CurvaActual = entre[i] ?? "Ninguna"
+                    });
+                }
+                Log.Info($"{lista.Count} PI leídos del alineamiento (Rmín {rmin:F0} m, Le mín {le:F0} m).");
+                return lista;
+            });
+        }
+
+        // ---------------------------------------------------------------------------
+        //  Offsets, estilos y etiquetas
+        // ---------------------------------------------------------------------------
+
+        /// <summary>
+        /// Crea alineamientos desplazados (offsets) a la izquierda y a la derecha del eje.
+        /// Las distancias se dan en metros (positivas); a la izquierda se aplican con signo negativo.
+        /// </summary>
+        public static int CrearOffsets(ObjectId alineamientoId, IEnumerable<double> izquierda, IEnumerable<double> derecha, string estiloOffset)
+        {
+            return CivilContext.Ejecutar("Offsets de alineamiento", tr =>
+            {
+                var al = tr.Abrir<Alignment>(alineamientoId);
+                ObjectId estilo = CivilContext.EstiloPorNombre(tr, CivilContext.CivDoc.Styles.AlignmentStyles, estiloOffset);
+                var nombres = new HashSet<string>(CivilContext.CivDoc.GetAlignmentIds().Cast<ObjectId>()
+                    .Select(id => tr.Abrir<Alignment>(id).Name), StringComparer.OrdinalIgnoreCase);
+                int n = 0;
+                foreach (var (lado, dist) in izquierda.Select(d => ("IZQ", -Math.Abs(d))).Concat(derecha.Select(d => ("DER", Math.Abs(d)))))
+                {
+                    if (Math.Abs(dist) < 1e-6) continue;
+                    string nombre = CivilContext.NombreUnico($"{al.Name} - {lado} {Math.Abs(dist):0.00}", nombres.Contains);
+                    try
+                    {
+                        Alignment.CreateOffsetAlignment(nombre, alineamientoId, dist, estilo);
+                        nombres.Add(nombre);
+                        n++;
+                        Log.Info($"Offset '{nombre}' creado ({dist:+0.00;-0.00} m).");
+                    }
+                    catch (Exception ex) { Log.Info($"Offset {lado} {Math.Abs(dist):0.00} m: {ex.Message}"); }
+                }
+                return n;
+            });
+        }
+
+        /// <summary>Cambia el estilo del alineamiento y, si se indica, aplica un conjunto de etiquetas.</summary>
+        public static void AplicarEstilo(ObjectId alineamientoId, string estilo, string conjuntoEtiquetas)
+        {
+            CivilContext.Ejecutar("Estilo de alineamiento", tr =>
+            {
+                var al = tr.Abrir<Alignment>(alineamientoId, OpenMode.ForWrite);
+                var st = CivilContext.CivDoc.Styles;
+                if (!string.IsNullOrWhiteSpace(estilo)) al.StyleId = CivilContext.EstiloPorNombre(tr, st.AlignmentStyles, estilo);
+                if (!string.IsNullOrWhiteSpace(conjuntoEtiquetas))
+                    al.ImportLabelSet(CivilContext.EstiloPorNombre(tr, st.LabelSetStyles.AlignmentLabelSetStyles, conjuntoEtiquetas));
+                Log.Info($"Alineamiento '{al.Name}': estilo '{estilo}'" + (string.IsNullOrWhiteSpace(conjuntoEtiquetas) ? "." : $", etiquetas '{conjuntoEtiquetas}'."));
+            });
+        }
+
+        /// <summary>Handle del objeto (para preseleccionarlo antes de un comando de Civil 3D).</summary>
+        public static string Handle(ObjectId id) => CivilContext.Ejecutar("Handle", tr => tr.GetObject(id, OpenMode.ForRead).Handle.ToString());
 
         /// <summary>Lee las curvas del alineamiento y las verifica contra el DG-2018.</summary>
         public static List<FilaCurva> VerificarAlineamiento(ObjectId alineamientoId, ParametrosDisenoHorizontal par)
@@ -313,6 +457,14 @@ namespace VialPeru.Plugin.Modules
                 Log.Info($"Peralte DG-2018: {aplicadas} estaciones críticas aplicadas en {curvas.Count} curvas.");
             });
             return todas;
+        }
+
+        /// <summary>Devuelve el nombre si no existe otro alineamiento con ese nombre; si existe, agrega " (2)", " (3)"...</summary>
+        public static string NombreLibre(Transaction tr, string nombre)
+        {
+            var usados = new HashSet<string>(CivilContext.CivDoc.GetAlignmentIds().Cast<ObjectId>()
+                .Select(id => tr.Abrir<Alignment>(id).Name), StringComparer.OrdinalIgnoreCase);
+            return CivilContext.NombreUnico(nombre, usados.Contains);
         }
 
         public static List<ItemEstilo> Alineamientos()
