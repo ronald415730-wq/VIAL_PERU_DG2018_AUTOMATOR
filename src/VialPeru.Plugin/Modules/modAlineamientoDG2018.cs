@@ -91,62 +91,203 @@ namespace VialPeru.Plugin.Modules
         //  1. Creación del alineamiento
         // ---------------------------------------------------------------------------
 
-        /// <summary>Crea el alineamiento a partir de una polilínea (solo tangentes) y luego inserta las curvas DG-2018.</summary>
-        public static ObjectId CrearDesdePolilinea(ObjectId polilineaId, string nombre, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par)
+        /// <summary>Opciones del cuadro "Create Alignment - Layout" de Civil 3D.</summary>
+        public sealed class OpcionesAlineamiento
         {
+            /// <summary>Admite el contador de Civil 3D "&lt;[Next Counter(CP)]&gt;" o "{n}".</summary>
+            public string Nombre { get; set; } = "EJE PRINCIPAL";
+            public AlignmentType Tipo { get; set; } = AlignmentType.Centerline;
+            public string Descripcion { get; set; } = "";
+            public double ProgresivaInicial { get; set; }
+            /// <summary>Vacío o "&lt;Ninguno&gt;" = sin sitio.</summary>
+            public string Sitio { get; set; } = "";
+            public string Estilo { get; set; } = "";
+            public string Capa { get; set; } = "C-ALIN-EJE";
+            public string ConjuntoEtiquetas { get; set; } = "";
+            public bool UsarVelocidad { get; set; } = true;
+            public double Velocidad { get; set; }
+            public bool UsarCriterios { get; set; }
+            public string ArchivoCriterios { get; set; } = "";
+            public bool UsarVerificaciones { get; set; }
+        }
+
+        public const string SinSitio = "<Ninguno>";
+        public static readonly string[] Tipos = { "Centerline (eje)", "Offset", "Curb Return (borde de giro)", "Miscellaneous / Utility (varios)", "Rail (ferroviario)" };
+        public static AlignmentType TipoDeIndice(int i) => i switch
+        {
+            1 => AlignmentType.Offset, 2 => AlignmentType.CurbReturn, 3 => AlignmentType.Utility, 4 => AlignmentType.Rail, _ => AlignmentType.Centerline,
+        };
+
+        public static List<string> Sitios() => CivilContext.Ejecutar("Listar sitios", tr =>
+        {
+            var r = new List<string> { SinSitio };
+            foreach (ObjectId id in CivilContext.CivDoc.GetSiteIds()) r.Add(tr.Abrir<Site>(id).Name);
+            return r;
+        });
+
+        /// <summary>Busca el archivo de criterios de diseño métrico que instala Civil 3D (ProgramData\Autodesk\C3D 20xx\...).</summary>
+        public static string ArchivoCriteriosPorDefecto()
+        {
+            try
+            {
+                string raiz = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Autodesk");
+                if (!Directory.Exists(raiz)) return "";
+                foreach (var c3d in Directory.GetDirectories(raiz, "C3D*").OrderByDescending(x => x))
+                    foreach (var f in Directory.GetFiles(c3d, "*.xml", SearchOption.AllDirectories))
+                        if (f.IndexOf("Corridor Design Standards", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                            f.IndexOf("Metric", StringComparison.OrdinalIgnoreCase) >= 0) return f;
+            }
+            catch { }
+            return "";
+        }
+
+        private static string ResolverNombre(Transaction tr, string plantilla)
+        {
+            plantilla = string.IsNullOrWhiteSpace(plantilla) ? "Alineamiento - {n}" : plantilla.Trim();
+            plantilla = System.Text.RegularExpressions.Regex.Replace(plantilla, @"<\[\s*Next Counter[^\]]*\]>", "{n}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!plantilla.Contains("{n}")) return NombreLibre(tr, plantilla);
+            var usados = new HashSet<string>(CivilContext.CivDoc.GetAlignmentIds().Cast<ObjectId>()
+                .Select(id => tr.Abrir<Alignment>(id).Name), StringComparer.OrdinalIgnoreCase);
+            for (int n = 1; ; n++) { string x = plantilla.Replace("{n}", n.ToString(CultureInfo.InvariantCulture)); if (!usados.Contains(x)) return x; }
+        }
+
+        /// <summary>Crea el alineamiento vacío con todas las opciones del cuadro Create Alignment.</summary>
+        private static ObjectId CrearVacio(Transaction tr, OpcionesAlineamiento op, ConfiguracionEstilos estilos, out string nombre)
+        {
+            var st = CivilContext.CivDoc.Styles;
+            nombre = ResolverNombre(tr, op.Nombre);
+            ObjectId sitio = ObjectId.Null;
+            if (!string.IsNullOrWhiteSpace(op.Sitio) && op.Sitio != SinSitio)
+                foreach (ObjectId sid in CivilContext.CivDoc.GetSiteIds())
+                    if (string.Equals(tr.Abrir<Site>(sid).Name, op.Sitio, StringComparison.OrdinalIgnoreCase)) { sitio = sid; break; }
+            ObjectId capa = CivilContext.Capa(tr, string.IsNullOrWhiteSpace(op.Capa) ? "C-ALIN-EJE" : op.Capa.Trim(), 1);
+            ObjectId estilo = string.IsNullOrWhiteSpace(op.Estilo) ? estilos.Id(tr, CategoriaEstilo.Alineamiento)
+                                                                  : CivilContext.EstiloPorNombre(tr, st.AlignmentStyles, op.Estilo);
+            ObjectId etiq = string.IsNullOrWhiteSpace(op.ConjuntoEtiquetas) ? estilos.Id(tr, CategoriaEstilo.ConjuntoEtiquetasAlineamiento)
+                                                                           : CivilContext.EstiloPorNombre(tr, st.LabelSetStyles.AlignmentLabelSetStyles, op.ConjuntoEtiquetas);
+            return Alignment.Create(CivilContext.CivDoc, nombre, sitio, capa, estilo, etiq, op.Tipo);
+        }
+
+        /// <summary>Progresiva inicial, descripción, velocidad de diseño y criterios (pestaña Design Criteria).</summary>
+        private static void Completar(Transaction tr, ObjectId id, OpcionesAlineamiento op)
+        {
+            var al = tr.Abrir<Alignment>(id, OpenMode.ForWrite);
+            if (!string.IsNullOrWhiteSpace(op.Descripcion)) al.Description = op.Descripcion;
+            try { al.ReferencePointStation = op.ProgresivaInicial; }
+            catch (Exception ex) { Log.Info("Progresiva inicial: " + ex.Message); }
+            if (op.UsarVelocidad && op.Velocidad > 0)
+                try { al.UseDesignSpeed = true; al.DesignSpeeds.Add(al.StartingStation, op.Velocidad); }
+                catch (Exception ex) { Log.Info("Velocidad de diseño: " + ex.Message); }
+            if (op.UsarCriterios)
+            {
+                if (File.Exists(op.ArchivoCriterios))
+                    try { al.CriteriaFileName = op.ArchivoCriterios; al.UseDesignCriteriaFile = true; }
+                    catch (Exception ex) { Log.Info("Archivo de criterios: " + ex.Message); }
+                else Log.Info("No se encontró el archivo de criterios de diseño: " + op.ArchivoCriterios);
+                try { al.UseDesignCheckSet = op.UsarVerificaciones; } catch (Exception ex) { Log.Info("Conjunto de verificaciones: " + ex.Message); }
+            }
+        }
+
+        private static string TextoTipo(AlignmentType t) => t switch
+        {
+            AlignmentType.Offset => "Offset", AlignmentType.CurbReturn => "Curb Return", AlignmentType.Utility => "Miscellaneous", AlignmentType.Rail => "Rail", _ => "Centerline",
+        };
+
+        /// <summary>Crea el alineamiento a partir de una polilínea y luego inserta las curvas DG-2018.</summary>
+        public static ObjectId CrearDesdePolilinea(ObjectId polilineaId, OpcionesAlineamiento op, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par)
+        {
+            string nombre = op.Nombre;
             ObjectId id = CivilContext.Ejecutar("Crear alineamiento desde polilínea", tr =>
             {
-                var op = new PolylineOptions { PlineId = polilineaId, AddCurvesBetweenTangents = false, EraseExistingEntities = false };
-                ObjectId capa = CivilContext.Capa(tr, "C-ALIN-EJE", 1);
-                nombre = NombreLibre(tr, nombre);
-                ObjectId aid = Alignment.Create(CivilContext.CivDoc, op, nombre, ObjectId.Null, capa,
-                    estilos.Id(tr, CategoriaEstilo.Alineamiento), estilos.Id(tr, CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
+                ObjectId aid;
+                if (op.Tipo == AlignmentType.Centerline)
+                {
+                    // Conserva los arcos que tenga la polilínea
+                    var po = new PolylineOptions { PlineId = polilineaId, AddCurvesBetweenTangents = false, EraseExistingEntities = false };
+                    var st = CivilContext.CivDoc.Styles;
+                    nombre = ResolverNombre(tr, op.Nombre);
+                    ObjectId capa = CivilContext.Capa(tr, string.IsNullOrWhiteSpace(op.Capa) ? "C-ALIN-EJE" : op.Capa.Trim(), 1);
+                    ObjectId estilo = string.IsNullOrWhiteSpace(op.Estilo) ? estilos.Id(tr, CategoriaEstilo.Alineamiento) : CivilContext.EstiloPorNombre(tr, st.AlignmentStyles, op.Estilo);
+                    ObjectId etiq = string.IsNullOrWhiteSpace(op.ConjuntoEtiquetas) ? estilos.Id(tr, CategoriaEstilo.ConjuntoEtiquetasAlineamiento)
+                                                                                   : CivilContext.EstiloPorNombre(tr, st.LabelSetStyles.AlignmentLabelSetStyles, op.ConjuntoEtiquetas);
+                    ObjectId sitio = ObjectId.Null;
+                    if (!string.IsNullOrWhiteSpace(op.Sitio) && op.Sitio != SinSitio)
+                        foreach (ObjectId sid in CivilContext.CivDoc.GetSiteIds())
+                            if (string.Equals(tr.Abrir<Site>(sid).Name, op.Sitio, StringComparison.OrdinalIgnoreCase)) { sitio = sid; break; }
+                    aid = Alignment.Create(CivilContext.CivDoc, po, nombre, sitio, capa, estilo, etiq);
+                }
+                else
+                {
+                    // Otros tipos: tangentes por los vértices de la polilínea
+                    var pts = VerticesPolilinea(tr, polilineaId);
+                    if (pts.Count < 2) throw new InvalidOperationException("La polilínea necesita al menos 2 vértices.");
+                    aid = CrearVacio(tr, op, estilos, out nombre);
+                    var al = tr.Abrir<Alignment>(aid, OpenMode.ForWrite);
+                    int previo = -1;
+                    for (int i = 0; i < pts.Count - 1; i++)
+                        previo = (previo < 0 ? al.Entities.AddFixedLine(pts[i], pts[i + 1]) : al.Entities.AddFixedLine(previo, pts[i], pts[i + 1])).EntityId;
+                }
+                Completar(tr, aid, op);
                 return aid;
             });
             InsertarCurvas(id, par);
-            Log.Info($"Alineamiento '{nombre}' creado desde la polilínea.");
+            Log.Info($"Alineamiento '{nombre}' ({TextoTipo(op.Tipo)}) creado desde la polilínea, progresiva inicial {op.ProgresivaInicial:0.000}.");
             return id;
         }
 
+        private static List<Point3d> VerticesPolilinea(Transaction tr, ObjectId id)
+        {
+            var r = new List<Point3d>();
+            switch (tr.GetObject(id, OpenMode.ForRead))
+            {
+                case Autodesk.AutoCAD.DatabaseServices.Polyline pl:
+                    for (int i = 0; i < pl.NumberOfVertices; i++) r.Add(pl.GetPoint3dAt(i));
+                    if (pl.Closed) r.Add(pl.GetPoint3dAt(0));
+                    break;
+                case Polyline2d p2: foreach (ObjectId v in p2) r.Add(((Vertex2d)tr.GetObject(v, OpenMode.ForRead)).Position); break;
+                case Polyline3d p3: foreach (ObjectId v in p3) r.Add(((PolylineVertex3d)tr.GetObject(v, OpenMode.ForRead)).Position); break;
+                default: throw new InvalidOperationException("Seleccione una polilínea.");
+            }
+            return r;
+        }
+
         /// <summary>Pide los PI en pantalla (Enter para terminar), crea las tangentes y luego las curvas.</summary>
-        public static ObjectId CrearDesdeCero(string nombre, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par, bool sinCurvas = false)
+        public static ObjectId CrearDesdeCero(OpcionesAlineamiento op, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par, bool sinCurvas = false)
         {
             var ed = CivilContext.Ed;
             var pts = new List<Point3d>();
-            var opIni = new PromptPointOptions("\nPunto de inicio del alineamiento: ");
-            var r = ed.GetPoint(opIni);
+            var r = ed.GetPoint(new PromptPointOptions("\nPunto de inicio del alineamiento: "));
             if (r.Status != PromptStatus.OK) return ObjectId.Null;
             pts.Add(r.Value);
             while (true)
             {
-                var op = new PromptPointOptions($"\nSiguiente PI ({pts.Count}) o Enter para terminar: ")
+                var o = new PromptPointOptions($"\nSiguiente PI ({pts.Count}) o Enter para terminar: ")
                 { UseBasePoint = true, BasePoint = pts[^1], AllowNone = true };
-                var rr = ed.GetPoint(op);
+                var rr = ed.GetPoint(o);
                 if (rr.Status != PromptStatus.OK) break;
                 pts.Add(rr.Value);
             }
             if (pts.Count < 2) { Log.Info("Se necesitan al menos 2 puntos."); return ObjectId.Null; }
 
+            string nombre = op.Nombre;
             ObjectId id = CivilContext.Ejecutar("Crear alineamiento", tr =>
             {
-                ObjectId capa = CivilContext.Capa(tr, "C-ALIN-EJE", 1);
-                nombre = NombreLibre(tr, nombre);
-                ObjectId aid = Alignment.Create(CivilContext.CivDoc, nombre, ObjectId.Null, capa,
-                    estilos.Id(tr, CategoriaEstilo.Alineamiento), estilos.Id(tr, CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
+                ObjectId aid = CrearVacio(tr, op, estilos, out nombre);
                 var al = tr.Abrir<Alignment>(aid, OpenMode.ForWrite);
                 int previo = -1;
                 for (int i = 0; i < pts.Count - 1; i++)
-                {
-                    AlignmentLine ln = previo < 0 ? al.Entities.AddFixedLine(pts[i], pts[i + 1])
-                                                  : al.Entities.AddFixedLine(previo, pts[i], pts[i + 1]);
-                    previo = ln.EntityId;
-                }
+                    previo = (previo < 0 ? al.Entities.AddFixedLine(pts[i], pts[i + 1]) : al.Entities.AddFixedLine(previo, pts[i], pts[i + 1])).EntityId;
+                Completar(tr, aid, op);
                 return aid;
             });
             if (!sinCurvas) InsertarCurvas(id, par);
-            Log.Info($"Alineamiento '{nombre}' creado con {pts.Count - 2} PI.");
+            Log.Info($"Alineamiento '{nombre}' ({TextoTipo(op.Tipo)}) creado con {pts.Count - 2} PI.");
             return id;
         }
+
+        /// <summary>Compatibilidad: crea un eje (Centerline) con el nombre indicado.</summary>
+        public static ObjectId CrearDesdeCero(string nombre, ConfiguracionEstilos estilos, ParametrosDisenoHorizontal par, bool sinCurvas = false)
+            => CrearDesdeCero(new OpcionesAlineamiento { Nombre = nombre, Velocidad = par?.Velocidad ?? 0 }, estilos, par, sinCurvas);
 
         // ---------------------------------------------------------------------------
         //  2 y 3. Curvas en los PI según DG-2018

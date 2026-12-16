@@ -9,7 +9,6 @@
     <RootNamespace>VialPeru.Normativa</RootNamespace>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
-    <PackageReference Include="System.Text.Json" Version="8.0.5" />
     <Compile Include="..\Compat\Polyfills.cs" Link="Compat\Polyfills.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text.Json;
 
 namespace VialPeru.Normativa
 {
@@ -53,9 +52,9 @@ namespace VialPeru.Normativa
 
     public sealed class DG2018
     {
-        private readonly JsonElement _root;
+        private readonly NodoJson _root;
 
-        private DG2018(JsonElement root) { _root = root; }
+        private DG2018(NodoJson root) { _root = root; }
 
         // -------------------------------------------------------------------------
         //  Carga de la tabla normativa
@@ -79,15 +78,14 @@ namespace VialPeru.Normativa
                 using var r = new StreamReader(s);
                 json = r.ReadToEnd();
             }
-            var opts = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-            return new DG2018(JsonDocument.Parse(json, opts).RootElement.Clone());
+            return new DG2018(NodoJson.Parse(json));
         }
 
-        private JsonElement Sec(string nombre) => _root.GetProperty(nombre);
+        private NodoJson Sec(string nombre) => _root.GetProperty(nombre);
         private double Num(string sec, string clave) => Sec(sec).GetProperty(clave).GetDouble();
 
         /// <summary>Interpola linealmente una tabla {velocidad: valor}.</summary>
-        private static double InterpolarPorVelocidad(JsonElement tabla, double v)
+        private static double InterpolarPorVelocidad(NodoJson tabla, double v)
         {
             var pts = tabla.EnumerateObject()
                 .Where(p => !p.Name.StartsWith("_") && double.TryParse(p.Name, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))

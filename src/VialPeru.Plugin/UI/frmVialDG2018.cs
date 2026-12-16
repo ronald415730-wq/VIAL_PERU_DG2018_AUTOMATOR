@@ -97,6 +97,19 @@ namespace VialPeru.Plugin.UI
         private readonly NumericUpDown numRadioDefecto = Numero(0, 10000, 0, 1);
         private readonly Label lblCriterios = new Label { AutoSize = true, ForeColor = Color.DarkBlue, Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
         private readonly TextBox txtNombreAlineamiento = Texto("EJE PRINCIPAL");
+        // Opciones del cuadro "Create Alignment - Layout" de Civil 3D
+        private readonly ComboBox cboTipoAlin = Combo(true);
+        private readonly TextBox txtDescAlin = Texto("");
+        private readonly NumericUpDown numProgInicial = Numero(-100000, 10000000, 0, 3);
+        private readonly ComboBox cboSitioAlin = Combo(true);
+        private readonly ComboBox cboEstiloAlinNuevo = Combo(true);
+        private readonly TextBox txtCapaAlin = Texto("C-ALIN-EJE");
+        private readonly ComboBox cboEtiqAlinNuevo = Combo(true);
+        private readonly CheckBox chkUsarVelocidad = Check("Usar velocidad de diseño (toma la velocidad DG-2018 de arriba)", true);
+        private readonly CheckBox chkUsarCriterios = Check("Usar diseño basado en criterios (archivo de criterios de Civil 3D)", false);
+        private readonly TextBox txtArchivoCriterios = Texto("");
+        private readonly Button btnExaminarCriterios = Boton("...");
+        private readonly CheckBox chkUsarVerificaciones = Check("Usar conjunto de verificaciones de diseño", false);
         private readonly Button btnAlinPolilinea = Boton("Crear desde polilínea");
         private readonly Button btnAlinDesdeCero = Boton("Crear picando PIs");
         private readonly ComboBox cboAlineamiento = Combo(true);
@@ -488,6 +501,11 @@ namespace VialPeru.Plugin.UI
             cboOrografia.SelectedItem = Orografia.Ondulado.ToString();
             cboZonaPeralte.Items.AddRange(Enum.GetNames(typeof(ZonaPeralte)));
             cboZonaPeralte.SelectedItem = ZonaPeralte.RuralPlanoOnduladoAccidentado.ToString();
+            cboTipoAlin.Items.AddRange(modAlineamientoDG2018.Tipos);
+            cboTipoAlin.SelectedIndex = 0;
+            cboSitioAlin.Items.Add(modAlineamientoDG2018.SinSitio);
+            cboSitioAlin.SelectedIndex = 0;
+            txtArchivoCriterios.Enabled = btnExaminarCriterios.Enabled = chkUsarVerificaciones.Enabled = false;
 
             dgvPIs.Columns.Add("PI", "PI");
             var colTipo = new DataGridViewComboBoxColumn { Name = "Tipo", HeaderText = "Tipo de curva", FlatStyle = FlatStyle.Flat };
@@ -515,7 +533,19 @@ namespace VialPeru.Plugin.UI
             g.Par("Radio por defecto (m, 0=Rmín)", numRadioDefecto);
             g.Ancho(lblCriterios);
             g.Seccion("Crear / editar alineamiento");
+            g.Ancho(Nota("Mismas opciones que el cuadro 'Create Alignment - Layout' de Civil 3D. En el nombre puede usar <[Next Counter(CP)]> o {n} para numerar."));
             g.Par("Nombre", txtNombreAlineamiento);
+            g.Par("Tipo", cboTipoAlin);
+            g.Par("Descripción", txtDescAlin);
+            g.Par("Progresiva inicial (m)", numProgInicial);
+            g.Par("Sitio", cboSitioAlin);
+            g.Par("Estilo de alineamiento", cboEstiloAlinNuevo);
+            g.Par("Capa del alineamiento", txtCapaAlin);
+            g.Par("Conjunto de etiquetas", cboEtiqAlinNuevo);
+            g.Par("", chkUsarVelocidad);
+            g.Par("", chkUsarCriterios);
+            g.Par("Archivo de criterios (.xml)", ConBoton(txtArchivoCriterios, btnExaminarCriterios));
+            g.Par("", chkUsarVerificaciones);
             g.Botones(btnAlinPolilinea, btnAlinDesdeCero);
             g.Par("Alineamiento", cboAlineamiento);
             g.Seccion("Curvas horizontales por PI (Espiral-Curva-Espiral, Circular, Espiral-Espiral)");
@@ -1163,10 +1193,24 @@ namespace VialPeru.Plugin.UI
             {
                 var r = CivilContext.Ed.GetEntity(new PromptEntityOptions("\nSeleccione la polilínea del eje: "));
                 if (r.Status != PromptStatus.OK) return;
-                modAlineamientoDG2018.CrearDesdePolilinea(r.ObjectId, txtNombreAlineamiento.Text, _estilos, Parametros());
+                modAlineamientoDG2018.CrearDesdePolilinea(r.ObjectId, OpcionesAlin(), _estilos, Parametros());
             });
             btnAlinDesdeCero.Click += (s, e) => Ejecutar("Alineamiento por PIs", () =>
-                modAlineamientoDG2018.CrearDesdeCero(txtNombreAlineamiento.Text, _estilos, Parametros()));
+                modAlineamientoDG2018.CrearDesdeCero(OpcionesAlin(), _estilos, Parametros()));
+            chkUsarCriterios.CheckedChanged += (s, e) =>
+            {
+                txtArchivoCriterios.Enabled = btnExaminarCriterios.Enabled = chkUsarVerificaciones.Enabled = chkUsarCriterios.Checked;
+                if (chkUsarCriterios.Checked && string.IsNullOrWhiteSpace(txtArchivoCriterios.Text))
+                    txtArchivoCriterios.Text = modAlineamientoDG2018.ArchivoCriteriosPorDefecto();
+            };
+            btnExaminarCriterios.Click += (s, e) =>
+            {
+                using (var d = new OpenFileDialog { Filter = "Criterios de diseño (*.xml)|*.xml|Todos (*.*)|*.*", Title = "Archivo de criterios de diseño" })
+                {
+                    try { if (File.Exists(txtArchivoCriterios.Text)) d.InitialDirectory = Path.GetDirectoryName(txtArchivoCriterios.Text); } catch { }
+                    if (d.ShowDialog(this) == DialogResult.OK) txtArchivoCriterios.Text = d.FileName;
+                }
+            };
             btnInsertarCurvas.Click += (s, e) => Ejecutar("Insertar curvas", () =>
             {
                 modAlineamientoDG2018.InsertarCurvas(Id(cboAlineamiento, "un alineamiento"), Parametros());
@@ -1535,6 +1579,10 @@ namespace VialPeru.Plugin.UI
             Rellenar(cboEstiloOffset, L(CategoriaEstilo.Alineamiento));
             Rellenar(cboEstiloAlin, L(CategoriaEstilo.Alineamiento));
             Rellenar(cboEtiqAlin, L(CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
+            Rellenar(cboEstiloAlinNuevo, L(CategoriaEstilo.Alineamiento));
+            Rellenar(cboEtiqAlinNuevo, L(CategoriaEstilo.ConjuntoEtiquetasAlineamiento));
+            try { Rellenar(cboSitioAlin, modAlineamientoDG2018.Sitios().Cast<object>()); }
+            catch { }
             Rellenar(cboEstiloPerfil, L(CategoriaEstilo.Perfil));
             Rellenar(cboEstiloVista, L(CategoriaEstilo.VistaPerfil));
             foreach (var c in new[] { cboEtiqConvexa, cboEtiqConcava }) Rellenar(c, L(CategoriaEstilo.EtiquetaCurvaVertical));
@@ -1821,6 +1869,24 @@ namespace VialPeru.Plugin.UI
         private static Label Nota(string t) => new Label { Text = "ℹ  " + t, AutoSize = true, MaximumSize = new Size(980, 0), ForeColor = Tema.TextoSuave, Margin = new Padding(0, 4, 0, 6) };
         private static CheckedListBox ListaLayouts() => new CheckedListBox { Width = 460, Height = 150, CheckOnClick = true, IntegralHeight = false };
         private static CheckedListBox ListaMarcable() => new CheckedListBox { Width = 420, Height = 96, CheckOnClick = true, IntegralHeight = false };
+
+        /// <summary>Lee las opciones del cuadro "Create Alignment" de la pestaña 2.</summary>
+        private modAlineamientoDG2018.OpcionesAlineamiento OpcionesAlin() => new modAlineamientoDG2018.OpcionesAlineamiento
+        {
+            Nombre = txtNombreAlineamiento.Text,
+            Tipo = modAlineamientoDG2018.TipoDeIndice(cboTipoAlin.SelectedIndex),
+            Descripcion = txtDescAlin.Text,
+            ProgresivaInicial = D(numProgInicial),
+            Sitio = cboSitioAlin.Text,
+            Estilo = cboEstiloAlinNuevo.Text,
+            Capa = txtCapaAlin.Text,
+            ConjuntoEtiquetas = cboEtiqAlinNuevo.Text,
+            UsarVelocidad = chkUsarVelocidad.Checked,
+            Velocidad = D(numVelocidad),
+            UsarCriterios = chkUsarCriterios.Checked,
+            ArchivoCriterios = txtArchivoCriterios.Text,
+            UsarVerificaciones = chkUsarVerificaciones.Checked,
+        };
 
         private static Button Boton(string t) => new Button { Text = t, AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
         private static TextBox Texto(string t = "") => new TextBox { Text = t, Width = 300 };

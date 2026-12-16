@@ -22,6 +22,7 @@ namespace VialPeru.Plugin
 
         public void Initialize()
         {
+            ResolverDependencias.Registrar();   // Civil 3D 2024: dependencias desde la carpeta del plugin
             try
             {
                 AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(

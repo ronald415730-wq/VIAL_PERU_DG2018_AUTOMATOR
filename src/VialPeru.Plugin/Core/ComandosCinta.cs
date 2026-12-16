@@ -38,6 +38,7 @@ namespace VialPeru.Plugin.Core
             new ComandoCinta("Aislar objetos", "IsolateObjects"),
             new ComandoCinta("Terminar aislamiento", "UnisolateObjects", false),
             // Modify
+            new ComandoCinta("Propiedades del alineamiento", "EditAlignmentProperties"),
             new ComandoCinta("Editor de geometría", "EditAlignment"),
             new ComandoCinta("Editor de criterios de diseño", "DesignCriteriaEditor"),
             // Analyze

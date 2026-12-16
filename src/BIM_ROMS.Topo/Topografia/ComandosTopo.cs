@@ -18,6 +18,7 @@ namespace VialPeru.Plugin.Topo
     {
         public void Initialize()
         {
+            ResolverDependencias.Registrar();
             try
             {
                 AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
