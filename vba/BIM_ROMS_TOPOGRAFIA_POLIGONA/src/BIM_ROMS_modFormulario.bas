@@ -13,117 +13,7 @@ Option Explicit
 
 Private Const NOMBRE_MODULO As String = "BIM_ROMS_modFormulario"
 Private Const NOMBRE_FORM As String = "BIM_ROMS_frmPoligonalROMS"
-Private Const MARCA_INICIO As String = "'#FORM_INICIO"
-Private Const MARCA_FIN As String = "'#FORM_FIN"
-Private Const PREFIJO_FORM As String = "'|"
-
-Public gFormulario As Object          ' referencia viva del formulario no modal
-
-'Macro principal:  -VBARUN POLIROMS   (o el comando POLIROMS del lanzador LISP)
-Public Sub POLIROMS()
-    Dim proy As Object
-    Banner
-    If Not LicenciaOK() Then Exit Sub
-    CargarConfig
-    CrearCapasBase
-    CrearEstilosTexto
-    On Error GoTo ErrH
-    Set proy = ProyectoDelPrograma()
-    If proy Is Nothing Then
-        MsgBox "No se encontró el módulo " & NOMBRE_MODULO & " en los proyectos VBA cargados.", vbCritical, BR_APP
-        Exit Sub
-    End If
-    If Not ExisteComponente(proy, NOMBRE_FORM) Then
-        If Not InstalarFormulario(proy) Then Exit Sub
-    End If
-    On Error GoTo ErrMostrar
-    If Not gFormulario Is Nothing Then
-        gFormulario.Show vbModeless
-        Exit Sub
-    End If
-    Set gFormulario = VBA.UserForms.Add(NOMBRE_FORM)
-    gFormulario.Show vbModeless
-    Exit Sub
-ErrMostrar:
-    Set gFormulario = Nothing
-    MsgBox "El formulario quedó instalado. Guarde el proyecto (Ctrl+S en VBAIDE) como " & _
-           "BIM_ROMS_TOPOGRAFIA_POLIGONA.dvb y ejecute POLIROMS otra vez." & vbCrLf & vbCrLf & _
-           "Detalle: " & Err.Description, vbInformation, BR_APP
-    Exit Sub
-ErrH:
-    MsgBox "No se pudo abrir el formulario: " & Err.Description, vbCritical, BR_APP
-End Sub
-
-Public Sub POL_ACERCA()
-    MsgBox BR_APP & "  v" & BR_VERSION & vbCrLf & vbCrLf & _
-           "Autor: " & BR_AUTOR & vbCrLf & BR_CIP & vbCrLf & _
-           "Tel.: " & BR_TEL & vbCrLf & BR_CORREO & vbCrLf & vbCrLf & _
-           "(c) " & BR_ANIO & " " & BR_EMPRESA & ". Todos los derechos reservados.", vbInformation, "Acerca de " & BR_EMPRESA
-End Sub
-
-'Vuelve a crear el formulario (úselo si modifica el bloque '| del final)
-Public Sub POL_REINSTALAR_FORM()
-    Dim proy As Object
-    On Error GoTo ErrH
-    Set gFormulario = Nothing
-    Set proy = ProyectoDelPrograma()
-    If proy Is Nothing Then Exit Sub
-    If ExisteComponente(proy, NOMBRE_FORM) Then proy.VBComponents.Remove proy.VBComponents(NOMBRE_FORM)
-    If InstalarFormulario(proy) Then MsgBox "Formulario reinstalado. Guarde el proyecto (Ctrl+S).", vbInformation, BR_APP
-    Exit Sub
-ErrH:
-    MsgBox "Error al reinstalar: " & Err.Description, vbCritical, BR_APP
-End Sub
-
-Private Function ProyectoDelPrograma() As Object
-    Dim p As Object
-    On Error Resume Next
-    For Each p In ThisDrawing.Application.VBE.VBProjects
-        If ExisteComponente(p, NOMBRE_MODULO) Then Set ProyectoDelPrograma = p: Exit Function
-    Next p
-End Function
-
-Private Function ExisteComponente(ByVal proy As Object, ByVal nombre As String) As Boolean
-    Dim c As Object
-    On Error Resume Next
-    Set c = proy.VBComponents(nombre)
-    ExisteComponente = Not (c Is Nothing)
-End Function
-
-Private Function InstalarFormulario(ByVal proy As Object) As Boolean
-    Dim cm As Object, comp As Object, i As Long, linea As String, codigo As String, dentro As Boolean
-    On Error GoTo ErrH
-    Set cm = proy.VBComponents(NOMBRE_MODULO).CodeModule
-    For i = 1 To cm.CountOfLines
-        linea = cm.Lines(i, 1)
-        If Trim$(linea) = MARCA_INICIO Then
-            dentro = True
-        ElseIf Trim$(linea) = MARCA_FIN Then
-            Exit For
-        ElseIf dentro And Left$(linea, 2) = PREFIJO_FORM Then
-            codigo = codigo & Mid$(linea, 3) & vbCrLf
-        End If
-    Next i
-    If Len(codigo) = 0 Then Err.Raise vbObjectError + 513, , "No se encontró el bloque del formulario."
-    Set comp = proy.VBComponents.Add(3)                  ' 3 = UserForm
-    comp.Name = NOMBRE_FORM
-    With comp.CodeModule
-        If .CountOfLines > 0 Then .DeleteLines 1, .CountOfLines
-        .AddFromString codigo
-    End With
-    Msg "Formulario " & NOMBRE_FORM & " instalado en el proyecto VBA."
-    InstalarFormulario = True
-    Exit Function
-ErrH:
-    MsgBox "No se pudo crear el formulario automáticamente: " & Err.Description & vbCrLf & vbCrLf & _
-           "Alternativa: VBAIDE > Insertar > UserForm, nómbrelo " & NOMBRE_FORM & _
-           " y pegue BIM_ROMS_frmPoligonalROMS_codigo.txt.", vbExclamation, BR_APP
-End Function
-
-'=====================================================================================
-'  Código del formulario (no editar el prefijo '| de cada línea)
-'=====================================================================================
-'#FORM_INICIO
+Private Const MARCA_INICIO As String = "'#FORM_INICIO
 '|'=====================================================================================
 '|'   BIM_ROMS_frmPoligonalROMS  -  código del UserForm (se instala solo con POLIROMS)
 '|'   Formulario NO modal (vbModeless) con MultiPage. Los controles se crean en tiempo
@@ -175,6 +65,19 @@ End Function
 '|Private WithEvents btnInforme As MSForms.CommandButton
 '|Private WithEvents btnExcel As MSForms.CommandButton
 '|Private WithEvents btnCsv As MSForms.CommandButton
+'|' Pestaña Personalizar estilo
+'|Private WithEvents cboPComp As MSForms.ComboBox
+'|Private WithEvents cboPEst As MSForms.ComboBox
+'|Private WithEvents lstCampos As MSForms.ListBox
+'|Private WithEvents cboValor As MSForms.ComboBox
+'|Private WithEvents btnPGuardar As MSForms.CommandButton
+'|Private WithEvents btnPRestablecer As MSForms.CommandButton
+'|Private WithEvents btnPTodos As MSForms.CommandButton
+'|Private WithEvents btnPExportar As MSForms.CommandButton
+'|Private WithEvents btnPImportar As MSForms.CommandButton
+'|Private txtValor As MSForms.TextBox
+'|Private lblDesc As MSForms.Label
+'|Private mCampos As Variant
 '|Private WithEvents btnGuardar As MSForms.CommandButton
 '|Private WithEvents btnCerrar As MSForms.CommandButton
 '|
@@ -191,7 +94,7 @@ End Function
 '|
 '|    Set mp = Me.Controls.Add("Forms.MultiPage.1", "mpPrincipal")
 '|    mp.Left = 6: mp.Top = 6: mp.Width = 552: mp.Height = 392
-'|    Do While mp.Pages.Count < 6
+'|    Do While mp.Pages.Count < 7
 '|        mp.Pages.Add
 '|    Loop
 '|    mp.Pages(0).Caption = "1 Poligonal"
@@ -199,7 +102,8 @@ End Function
 '|    mp.Pages(2).Caption = "3 Resumen y cuadros"
 '|    mp.Pages(3).Caption = "4 Entregables: láminas"
 '|    mp.Pages(4).Caption = "5 Entregables: documentos y Excel"
-'|    mp.Pages(5).Caption = "Acerca de"
+'|    mp.Pages(5).Caption = "6 Personalizar estilo"
+'|    mp.Pages(6).Caption = "Acerca de"
 '|
 '|    '----------------------------------------------------------- 1 Poligonal
 '|    Set pg = mp.Pages(0)
@@ -295,8 +199,33 @@ End Function
 '|    Nota pg, "Excel: hojas Resumen, Cuadro Construcción, Cálculo Compensación y PNEZD. Al editar coordenadas, " & _
 '|             "distancias o ángulos medidos, todo se recalcula. El método de compensación se cambia con la lista de la hoja.", 290
 '|
-'|    '----------------------------------------------------------- Acerca de
+'|    '----------------------------------------------------------- 6 Personalizar estilo
 '|    Set pg = mp.Pages(5)
+'|    Seccion pg, "Cambie cualquier valor de un estilo: se guarda y se aplica al instante (los estilos cambiados llevan *)", 6
+'|    Set cboPComp = Combo(pg, "Componente", 28, Array("Ángulos y vértices (ANG)", "Etiquetas de tramo (TRAMO)", _
+'|                         "Etiquetas de vértice / MLEADER (VERT)", "Encabezados de cuadros (TAB)", "Estilos de memoria Word (WORD)"), 0, 300)
+'|    Set cboPEst = Combo(pg, "Estilo", 50, ListaEstilos("ANG"), gCfg.EstAng - 1, 300)
+'|    Set lstCampos = pg.Controls.Add("Forms.ListBox.1")
+'|    With lstCampos
+'|        .Left = 12: .Top = 74: .Width = 524: .Height = 176
+'|        .ColumnCount = 2: .ColumnWidths = "300 pt;200 pt": .Font.Size = 8
+'|    End With
+'|    Set lblDesc = Etiqueta(pg, "Seleccione un campo de la lista.", 256)
+'|    lblDesc.Width = 520: lblDesc.ForeColor = RGB(71, 85, 105)
+'|    Set txtValor = Texto(pg, "Nuevo valor", 274, "", 200)
+'|    Set cboValor = pg.Controls.Add("Forms.ComboBox.1")
+'|    With cboValor: .Left = 390: .Top = 274: .Width = 146: .Height = 18: .Style = fmStyleDropDownList: .Visible = False: End With
+'|    Nota pg, "Colores RGB: r,g,b (ej. 0,0,128).  ACI: 1 rojo, 2 amarillo, 3 verde, 4 cian, 5 azul, 6 magenta, 7 blanco.  " & _
+'|             "Grosor en centésimas de mm (-1 por capa).", 296
+'|    Set btnPGuardar = Boton(pg, "Guardar campo", 12, 324, 100)
+'|    Set btnPRestablecer = Boton(pg, "Restablecer estilo", 116, 324, 110)
+'|    Set btnPTodos = Boton(pg, "Restablecer todos", 230, 324, 104)
+'|    Set btnPExportar = Boton(pg, "Exportar estilos", 338, 324, 96)
+'|    Set btnPImportar = Boton(pg, "Importar estilos", 438, 324, 98)
+'|    LlenarCampos
+'|
+'|    '----------------------------------------------------------- Acerca de
+'|    Set pg = mp.Pages(6)
 '|    Nota pg, BR_APP & "  v" & BR_VERSION & vbCrLf & vbCrLf & _
 '|             "Autor: " & BR_AUTOR & vbCrLf & BR_CIP & vbCrLf & "Tel.: " & BR_TEL & vbCrLf & BR_CORREO & vbCrLf & vbCrLf & _
 '|             "(c) " & BR_ANIO & " " & BR_EMPRESA & ". Todos los derechos reservados." & vbCrLf & vbCrLf & _
@@ -493,6 +422,156 @@ End Function
 '|Private Sub btnInforme_Click(): Ejecutar "INFORME": End Sub
 '|Private Sub btnExcel_Click(): Ejecutar "EXCEL": End Sub
 '|Private Sub btnCsv_Click(): Ejecutar "CSV": End Sub
+'|
+'|'=====================================================================================
+'|'  Pestaña Personalizar estilo
+'|'=====================================================================================
+'|Private Function CompActual() As String
+'|    CompActual = Choose(cboPComp.ListIndex + 1, "ANG", "TRAMO", "VERT", "TAB", "WORD")
+'|End Function
+'|
+'|Private Function IdActual() As Long
+'|    If CompActual() = "TAB" Then IdActual = 0 Else IdActual = cboPEst.ListIndex + 1
+'|End Function
+'|
+'|Private Sub LlenarEstilosP()
+'|    Dim lista As Variant, i As Long
+'|    cboPEst.Clear
+'|    Select Case CompActual()
+'|        Case "ANG": lista = ListaEstilos("ANG")
+'|        Case "TRAMO": lista = ListaEstilos("TRAMO")
+'|        Case "VERT": lista = ListaEstilos("VERT")
+'|        Case "WORD": lista = ListaEstilos("WORD")
+'|        Case Else: lista = Array("Todos los cuadros")
+'|    End Select
+'|    For i = LBound(lista) To UBound(lista)
+'|        cboPEst.AddItem lista(i)
+'|    Next i
+'|    If cboPEst.ListCount > 0 Then cboPEst.ListIndex = 0
+'|End Sub
+'|
+'|Private Sub LlenarCampos()
+'|    Dim i As Long, partes() As String, sel As Long
+'|    If cboPEst Is Nothing Or lstCampos Is Nothing Then Exit Sub
+'|    sel = lstCampos.ListIndex
+'|    mCampos = CamposEstilo(CompActual())
+'|    lstCampos.Clear
+'|    For i = LBound(mCampos) To UBound(mCampos)
+'|        partes = Split(mCampos(i), "|")
+'|        lstCampos.AddItem partes(2)
+'|        lstCampos.List(lstCampos.ListCount - 1, 1) = ValorCampo(CompActual(), IdActual(), partes(0))
+'|    Next i
+'|    If sel >= 0 And sel < lstCampos.ListCount Then lstCampos.ListIndex = sel
+'|End Sub
+'|
+'|Private Sub cboPComp_Change()
+'|    If mCargando Then Exit Sub
+'|    LlenarEstilosP
+'|    LlenarCampos
+'|End Sub
+'|
+'|Private Sub cboPEst_Change()
+'|    If mCargando Then Exit Sub
+'|    LlenarCampos
+'|End Sub
+'|
+'|Private Sub lstCampos_Click()
+'|    Dim partes() As String, ops As Variant, i As Long, v As String
+'|    If lstCampos.ListIndex < 0 Then Exit Sub
+'|    partes = Split(mCampos(lstCampos.ListIndex), "|")
+'|    v = lstCampos.List(lstCampos.ListIndex, 1)
+'|    lblDesc.Caption = partes(2) & "   [" & partes(0) & "]"
+'|    txtValor.Text = v
+'|    ops = OpcionesCampo(partes(1))
+'|    cboValor.Clear
+'|    If UBound(ops) >= 0 Then
+'|        For i = LBound(ops) To UBound(ops)
+'|            cboValor.AddItem ops(i)
+'|            If ops(i) = v Then cboValor.ListIndex = cboValor.ListCount - 1
+'|        Next i
+'|        cboValor.Visible = True
+'|    Else
+'|        cboValor.Visible = False
+'|    End If
+'|End Sub
+'|
+'|Private Sub cboValor_Change()
+'|    If cboValor.ListIndex >= 0 Then txtValor.Text = cboValor.Text
+'|End Sub
+'|
+'|Private Sub btnPGuardar_Click()
+'|    Dim partes() As String
+'|    If lstCampos.ListIndex < 0 Then Estado "Elija un campo de la lista.": Exit Sub
+'|    partes = Split(mCampos(lstCampos.ListIndex), "|")
+'|    If GuardarCampoTexto(CompActual(), IdActual(), partes(0), partes(1), txtValor.Text) Then
+'|        Estado "Guardado: " & partes(2) & " = " & txtValor.Text
+'|        RefrescarTrasCambio
+'|    Else
+'|        Estado "Valor no válido para " & partes(2) & "."
+'|    End If
+'|End Sub
+'|
+'|Private Sub btnPRestablecer_Click()
+'|    RestablecerEstilo CompActual(), IdActual()
+'|    Estado "Estilo restablecido a los valores de fábrica."
+'|    RefrescarTrasCambio
+'|End Sub
+'|
+'|Private Sub btnPTodos_Click()
+'|    If MsgBox("¿Restablecer TODOS los estilos personalizados?", vbYesNo + vbQuestion, BR_APP) <> vbYes Then Exit Sub
+'|    RestablecerTodosLosEstilos
+'|    Estado "Todos los estilos volvieron a los valores de fábrica."
+'|    RefrescarTrasCambio
+'|End Sub
+'|
+'|Private Function ArchivoEstilos() As String
+'|    ArchivoEstilos = InputBox("Archivo de estilos:", BR_APP, AsegurarBiblioteca() & "\Estilos\estilos_personalizados.txt")
+'|End Function
+'|
+'|Private Sub btnPExportar_Click()
+'|    Dim f As String
+'|    f = ArchivoEstilos(): If Len(f) = 0 Then Exit Sub
+'|    On Error GoTo ErrH
+'|    Estado ExportarEstilos(f) & " valores exportados a " & f
+'|    Exit Sub
+'|ErrH:
+'|    Estado "No se pudo exportar: " & Err.Description
+'|End Sub
+'|
+'|Private Sub btnPImportar_Click()
+'|    Dim f As String
+'|    f = ArchivoEstilos(): If Len(f) = 0 Then Exit Sub
+'|    On Error GoTo ErrH
+'|    Estado ImportarEstilos(f) & " valores importados."
+'|    RefrescarTrasCambio
+'|    Exit Sub
+'|ErrH:
+'|    Estado "No se pudo importar: " & Err.Description
+'|End Sub
+'|
+'|'Actualiza listas, muestras y (si la vista previa está activa) la última poligonal
+'|Private Sub RefrescarTrasCambio()
+'|    Dim iA As Long, iT As Long, iV As Long, iP As Long
+'|    mCargando = True
+'|    iA = cboAng.ListIndex: iT = cboTramo.ListIndex: iV = cboVert.ListIndex: iP = cboPEst.ListIndex
+'|    RellenarCombo cboAng, ListaEstilos("ANG"), iA
+'|    RellenarCombo cboTramo, ListaEstilos("TRAMO"), iT
+'|    RellenarCombo cboVert, ListaEstilos("VERT"), iV
+'|    LlenarEstilosP
+'|    If iP >= 0 And iP < cboPEst.ListCount Then cboPEst.ListIndex = iP
+'|    mCargando = False
+'|    LlenarCampos
+'|    CambioDeEstilo
+'|End Sub
+'|
+'|Private Sub RellenarCombo(c As MSForms.ComboBox, ByVal lista As Variant, ByVal indice As Long)
+'|    Dim i As Long
+'|    c.Clear
+'|    For i = LBound(lista) To UBound(lista)
+'|        c.AddItem lista(i)
+'|    Next i
+'|    If indice >= 0 And indice < c.ListCount Then c.ListIndex = indice
+'|End Sub
 '|
 '|Private Sub btnGuardar_Click()
 '|    LeerControles

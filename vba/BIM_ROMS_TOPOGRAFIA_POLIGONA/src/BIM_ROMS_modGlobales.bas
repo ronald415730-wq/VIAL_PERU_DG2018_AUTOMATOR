@@ -22,7 +22,7 @@ Public Const BR_AUTOR As String = "Ing. Ronald Octavio Muro Sandoval"
 Public Const BR_CIP As String = "CIP 292149"
 Public Const BR_TEL As String = "906490045"
 Public Const BR_CORREO As String = "ronald415730@gmail.com"
-Public Const BR_VERSION As String = "1.0.0"
+Public Const BR_VERSION As String = "2.0.0"
 Public Const BR_ANIO As String = "2026"
 
 '------------------------------ Constantes -----------------------------------------
@@ -410,42 +410,44 @@ Public Sub CrearCapasBase()
     Capa CAPA_VIEWPORT, 8, False
 End Sub
 
-'Crea (si falta) un estilo de texto. fuente: "romans.shx", "Arial" o "Arial Black"
+'Crea (si falta) el estilo de texto de una fuente del catálogo (ver modEstilos: 10 fuentes)
+'y devuelve su nombre. Acepta el nombre de la fuente ("Arial", "ROMANS", "Segoe UI"...)
+'o un estilo BIM_ROMS ya conocido (BR_ROMANS, BR_ARIAL, BR_ARIAL_BLACK).
 Public Function EstiloTexto(ByVal nombre As String) As String
-    Dim ts As AcadTextStyle
-    On Error Resume Next
-    Set ts = ThisDrawing.TextStyles.Item(nombre)
-    On Error GoTo 0
-    If ts Is Nothing Then
-        Set ts = ThisDrawing.TextStyles.Add(nombre)
-        On Error Resume Next
-        Select Case nombre
-            Case TXT_ROMANS
-                ts.fontFile = "romans.shx"
-                ts.Width = 0.85
-            Case TXT_ARIAL
-                ts.SetFont "Arial", False, False, 0, 34
-            Case TXT_ARIAL_BLACK
-                ts.SetFont "Arial Black", False, False, 0, 34
-        End Select
-        On Error GoTo 0
-    End If
-    EstiloTexto = nombre
+    Select Case nombre
+        Case TXT_ROMANS: EstiloTexto = EstiloDeFuente("ROMANS")
+        Case TXT_ARIAL: EstiloTexto = EstiloDeFuente("Arial")
+        Case TXT_ARIAL_BLACK: EstiloTexto = EstiloDeFuente("Arial Black")
+        Case Else: EstiloTexto = EstiloDeFuente(nombre)
+    End Select
 End Function
 
 Public Sub CrearEstilosTexto()
-    EstiloTexto TXT_ROMANS
-    EstiloTexto TXT_ARIAL
-    EstiloTexto TXT_ARIAL_BLACK
+    Dim i As Long
+    For i = 1 To N_FUENTE
+        EstiloDeFuente NombreFuente(i)
+    Next i
 End Sub
 
-'Nombre del estilo de texto BIM_ROMS para una fuente lógica
+'Nombre del estilo de texto BIM_ROMS para una fuente; lo crea si falta
 Public Function EstiloDeFuente(ByVal fuente As String) As String
-    Select Case UCase$(fuente)
-        Case "ROMANS", "ROMANS.SHX": EstiloDeFuente = EstiloTexto(TXT_ROMANS)
-        Case "ARIAL BLACK", "ARIALBLACK": EstiloDeFuente = EstiloTexto(TXT_ARIAL_BLACK)
-        Case Else: EstiloDeFuente = EstiloTexto(TXT_ARIAL)
-    End Select
+    Dim nom As String, ts As AcadTextStyle, shx As String, ttf As String, w As Double
+    nom = NombreEstiloTexto(fuente)
+    On Error Resume Next
+    Set ts = ThisDrawing.TextStyles.Item(nom)
+    If ts Is Nothing Then
+        Err.Clear
+        Set ts = ThisDrawing.TextStyles.Add(nom)
+        DatosFuente fuente, shx, ttf, w
+        If Len(shx) > 0 Then
+            ts.fontFile = shx
+        Else
+            ts.SetFont ttf, False, False, 0, 34
+        End If
+        ts.Width = w
+    End If
+    Err.Clear
+    EstiloDeFuente = nom
 End Function
 
 Public Function CargarTipoLinea(ByVal nombre As String) As String

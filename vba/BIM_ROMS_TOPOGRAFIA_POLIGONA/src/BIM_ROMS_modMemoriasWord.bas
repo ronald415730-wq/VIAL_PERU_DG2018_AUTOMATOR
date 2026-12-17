@@ -189,6 +189,9 @@ Public Function GenerarInforme(P As TPoligonal) As String
             Select Case gCfg.MetodoComp
                 Case cmpTransito: Par "Tránsito: las correcciones en E y N son proporcionales a las proyecciones |dE| y |dN| de cada lado."
                 Case cmpCrandall: Par "Crandall: con los ángulos ya compensados fijos, las distancias se ajustan por mínimos cuadrados."
+                Case cmpMinCuadrados: Par "Mínimos cuadrados: ángulos y distancias se ajustan a la vez con pesos según la precisión del equipo (" & _
+                                          Fmt(gSigmaAngSeg, 0) & " seg, " & Fmt(gSigmaDistMM, 0) & " mm + " & Fmt(gSigmaDistPPM, 0) & _
+                                          " ppm), cumpliendo exactamente las tres condiciones de cierre."
                 Case Else: Par "Bowditch (regla de la brújula): las correcciones en E y N son proporcionales a la longitud de cada lado."
             End Select
     End Select

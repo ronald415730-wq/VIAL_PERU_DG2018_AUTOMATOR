@@ -29,7 +29,17 @@ Public Type TCompensacion
     ErrLineal As Double
     Perimetro As Double
     Precision As Double       ' 1 : Precision  (0 = cierre exacto)
+    ' v2: mínimos cuadrados
+    DistComp() As Double      ' distancia ajustada (igual a la medida en los otros métodos)
+    VAng() As Double          ' corrección angular de cada vértice (segundos)
+    SigmaCero As Double       ' desviación estándar de peso unidad a posteriori
+    Iteraciones As Long
 End Type
+
+'Precisión a priori del equipo para el ajuste por mínimos cuadrados (editables)
+Public gSigmaAngSeg As Double     ' segundos (por defecto 5")
+Public gSigmaDistMM As Double     ' parte constante en mm (por defecto 3 mm)
+Public gSigmaDistPPM As Double    ' parte proporcional en ppm (por defecto 2 ppm)
 
 '=====================================================================================
 '  Lectura
@@ -331,6 +341,7 @@ Public Function Compensar(P As TPoligonal, ByVal metodo As Long) As TCompensacio
     ReDim R.AngMed(1 To n): ReDim R.AngComp(1 To n): ReDim R.Az(1 To n): ReDim R.Dist(1 To n)
     ReDim R.DE(1 To n): ReDim R.DN(1 To n): ReDim R.CorrE(1 To n): ReDim R.CorrN(1 To n)
     ReDim R.EComp(1 To n): ReDim R.NComp(1 To n)
+    ReDim R.DistComp(1 To n): ReDim R.VAng(1 To n)
     If Not P.Cerrada Or n < 3 Then Compensar = R: Exit Function
 
     s = P.Sentido
@@ -344,6 +355,8 @@ Public Function Compensar(P As TPoligonal, ByVal metodo As Long) As TCompensacio
     R.ErrAng = R.SumaAng - R.SumaTeorica
     For i = 1 To n
         R.AngComp(i) = R.AngMed(i) - R.ErrAng / n
+        R.VAng(i) = -R.ErrAng / n * 3600#
+        R.DistComp(i) = R.Dist(i)
     Next i
 
     R.Az(1) = P.L(1).Az
@@ -395,6 +408,8 @@ Public Function Compensar(P As TPoligonal, ByVal metodo As Long) As TCompensacio
         End Select
     Next i
 
+    If metodo = cmpMinCuadrados Then AjusteMinimosCuadrados P, R
+
     R.EComp(1) = P.V(1).E: R.NComp(1) = P.V(1).N
     For i = 2 To n
         R.EComp(i) = R.EComp(i - 1) + R.DE(i - 1) + R.CorrE(i - 1)
@@ -404,7 +419,8 @@ Public Function Compensar(P As TPoligonal, ByVal metodo As Long) As TCompensacio
 End Function
 
 Public Function NombreMetodo(ByVal metodo As Long) As String
-    NombreMetodo = Choose(IIf(metodo < 1 Or metodo > 3, 1, metodo), "Bowditch (regla de la brújula)", "Tránsito", "Crandall")
+    NombreMetodo = Choose(IIf(metodo < 1 Or metodo > N_METODO, 1, metodo), "Bowditch (regla de la brújula)", "Tránsito", "Crandall", _
+                          "Mínimos cuadrados (ecuaciones de condición)")
 End Function
 
 Public Function TextoPrecision(ByVal prec As Double) As String
@@ -444,3 +460,183 @@ Public Function PoligonalPorHandle(ByVal h As String, P As TPoligonal) As Boolea
     If ent Is Nothing Then Exit Function
     PoligonalPorHandle = LeerPoligonal(ent, P)
 End Function
+
+'=====================================================================================
+'  v2  -  Ajuste por mínimos cuadrados (ecuaciones de condición)
+'  Observaciones: ángulos internos a(1..n) y distancias d(1..n), con pesos 1/sigma^2.
+'  Condiciones de una poligonal cerrada con V1 y el azimut del lado 1 fijos:
+'     f1 = suma(a) - (n-2)*180 = 0
+'     f2 = suma(d * sin Az) = 0          Az(1) fijo; Az(i) = Az(i-1) + 180 + s*a(i)
+'     f3 = suma(d * cos Az) = 0
+'  v = -Q B' (B Q B')^-1 w, iterando hasta que las correcciones sean despreciables.
+'  Resultado: ángulos y distancias ajustados; las correcciones en E y N se expresan
+'  respecto a las proyecciones con los ángulos ajustados, como en los otros métodos.
+'=====================================================================================
+Public Sub AjusteMinimosCuadrados(P As TPoligonal, R As TCompensacion)
+    Dim n As Long, i As Long, j As Long, it As Long, s As Integer
+    Dim a() As Double, d() As Double, az() As Double, q() As Double, B() As Double, v() As Double
+    Dim w(1 To 3) As Double, Nm(1 To 3, 1 To 3) As Double, Ni(1 To 3, 1 To 3) As Double, k(1 To 3) As Double
+    Dim sa As Double, sd As Double, acum2 As Double, acum3 As Double, maxV As Double, rad As Double
+    Dim r1 As Long, r2 As Long, vPv As Double
+
+    n = P.NumV
+    If n < 3 Or Not P.Cerrada Then Exit Sub
+    If gSigmaAngSeg <= 0 Then gSigmaAngSeg = 5
+    If gSigmaDistMM <= 0 Then gSigmaDistMM = 3
+    If gSigmaDistPPM < 0 Then gSigmaDistPPM = 2
+    s = P.Sentido
+    rad = BR_PI / 180#
+
+    ReDim a(1 To n): ReDim d(1 To n): ReDim az(1 To n)
+    ReDim q(1 To 2 * n): ReDim B(1 To 3, 1 To 2 * n): ReDim v(1 To 2 * n)
+    For i = 1 To n
+        a(i) = R.AngMed(i)
+        d(i) = R.Dist(i)
+        sa = gSigmaAngSeg / 3600#                                  ' grados
+        sd = (gSigmaDistMM + gSigmaDistPPM * d(i) / 1000#) / 1000#  ' metros
+        q(i) = sa * sa
+        q(n + i) = sd * sd
+    Next i
+
+    For it = 1 To 10
+        ' Azimuts con los ángulos actuales
+        az(1) = P.L(1).Az
+        For i = 2 To n
+            az(i) = Mod360(az(i - 1) + 180# + s * a(i))
+        Next i
+        ' Cierres
+        w(1) = -(n - 2) * 180#: w(2) = 0: w(3) = 0
+        For i = 1 To n
+            w(1) = w(1) + a(i)
+            w(2) = w(2) + d(i) * Sin(az(i) * rad)
+            w(3) = w(3) + d(i) * Cos(az(i) * rad)
+        Next i
+        ' Matriz B (3 x 2n): derivadas respecto a ángulos (grados) y distancias
+        For j = 1 To 2 * n
+            B(1, j) = 0: B(2, j) = 0: B(3, j) = 0
+        Next j
+        acum2 = 0: acum3 = 0
+        For j = n To 1 Step -1
+            ' sumas de d*cos(Az) y d*sin(Az) de los lados j..n (afectados por el ángulo j)
+            acum2 = acum2 + d(j) * Cos(az(j) * rad)
+            acum3 = acum3 + d(j) * Sin(az(j) * rad)
+            B(1, j) = 1#
+            If j >= 2 Then
+                B(2, j) = acum2 * s * rad
+                B(3, j) = -acum3 * s * rad
+            End If
+            B(2, n + j) = Sin(az(j) * rad)
+            B(3, n + j) = Cos(az(j) * rad)
+        Next j
+        ' N = B Q B'
+        For r1 = 1 To 3
+            For r2 = 1 To 3
+                Nm(r1, r2) = 0
+                For j = 1 To 2 * n
+                    Nm(r1, r2) = Nm(r1, r2) + B(r1, j) * q(j) * B(r2, j)
+                Next j
+            Next r2
+        Next r1
+        If Not Invertir3x3(Nm, Ni) Then Exit For
+        For r1 = 1 To 3
+            k(r1) = Ni(r1, 1) * w(1) + Ni(r1, 2) * w(2) + Ni(r1, 3) * w(3)
+        Next r1
+        ' v = -Q B' k
+        maxV = 0
+        For j = 1 To 2 * n
+            v(j) = -q(j) * (B(1, j) * k(1) + B(2, j) * k(2) + B(3, j) * k(3))
+            If j <= n Then
+                a(j) = a(j) + v(j)
+                If Abs(v(j)) * 3600# > maxV Then maxV = Abs(v(j)) * 3600#
+            Else
+                d(j - n) = d(j - n) + v(j)
+                If Abs(v(j)) * 1000# > maxV Then maxV = Abs(v(j)) * 1000#
+            End If
+        Next j
+        R.Iteraciones = it
+        If maxV < 0.0001 Then Exit For          ' < 0.0001" y < 0.0001 mm
+    Next it
+
+    ' Resultados
+    az(1) = P.L(1).Az
+    For i = 2 To n
+        az(i) = Mod360(az(i - 1) + 180# + s * a(i))
+    Next i
+    vPv = 0
+    For i = 1 To n
+        R.AngComp(i) = a(i)
+        R.VAng(i) = (a(i) - R.AngMed(i)) * 3600#
+        R.DistComp(i) = d(i)
+        R.Az(i) = az(i)
+        R.DE(i) = R.Dist(i) * Sin(az(i) * rad)
+        R.DN(i) = R.Dist(i) * Cos(az(i) * rad)
+        R.CorrE(i) = (d(i) - R.Dist(i)) * Sin(az(i) * rad)
+        R.CorrN(i) = (d(i) - R.Dist(i)) * Cos(az(i) * rad)
+        vPv = vPv + (a(i) - R.AngMed(i)) ^ 2 / q(i) + (d(i) - R.Dist(i)) ^ 2 / q(n + i)
+    Next i
+    R.SigmaCero = Sqr(vPv / 3#)                 ' 3 condiciones = 3 grados de libertad
+End Sub
+
+Private Function Invertir3x3(m() As Double, inv() As Double) As Boolean
+    Dim det As Double
+    det = m(1, 1) * (m(2, 2) * m(3, 3) - m(2, 3) * m(3, 2)) _
+        - m(1, 2) * (m(2, 1) * m(3, 3) - m(2, 3) * m(3, 1)) _
+        + m(1, 3) * (m(2, 1) * m(3, 2) - m(2, 2) * m(3, 1))
+    If Abs(det) < 1E-30 Then Exit Function
+    inv(1, 1) = (m(2, 2) * m(3, 3) - m(2, 3) * m(3, 2)) / det
+    inv(1, 2) = (m(1, 3) * m(3, 2) - m(1, 2) * m(3, 3)) / det
+    inv(1, 3) = (m(1, 2) * m(2, 3) - m(1, 3) * m(2, 2)) / det
+    inv(2, 1) = (m(2, 3) * m(3, 1) - m(2, 1) * m(3, 3)) / det
+    inv(2, 2) = (m(1, 1) * m(3, 3) - m(1, 3) * m(3, 1)) / det
+    inv(2, 3) = (m(1, 3) * m(2, 1) - m(1, 1) * m(2, 3)) / det
+    inv(3, 1) = (m(2, 1) * m(3, 2) - m(2, 2) * m(3, 1)) / det
+    inv(3, 2) = (m(1, 2) * m(3, 1) - m(1, 1) * m(3, 2)) / det
+    inv(3, 3) = (m(1, 1) * m(2, 2) - m(1, 2) * m(2, 1)) / det
+    Invertir3x3 = True
+End Function
+
+'=====================================================================================
+'  v2  -  Verificaciones y posición de textos
+'=====================================================================================
+'Diferencia en segundos entre la suma de ángulos internos y (n-2)*180 (0 si abierta)
+Public Function ErrorSumaAngulos(P As TPoligonal) As Double
+    Dim i As Long, suma As Double
+    If Not P.Cerrada Or P.NumV < 3 Then Exit Function
+    For i = 1 To P.NumV
+        suma = suma + P.V(i).AngInt
+    Next i
+    ErrorSumaAngulos = (suma - (P.NumV - 2) * 180#) * 3600#
+End Function
+
+Public Function TextoVerificacionAngulos(P As TPoligonal) As String
+    Dim e As Double
+    If Not P.Cerrada Or P.NumV < 3 Then TextoVerificacionAngulos = "Poligonal abierta: sin control angular.": Exit Function
+    e = ErrorSumaAngulos(P)
+    TextoVerificacionAngulos = "Suma de ángulos internos = (" & P.NumV & "-2) x 180" & Chr$(176) & " = " & _
+        ((P.NumV - 2) * 180) & Chr$(176) & IIf(Abs(e) < 0.5, "  (exacta)", "  (diferencia " & Fmt(e, 2) & """)")
+End Function
+
+'Ángulo (radianes) de la normal del lado k que apunta hacia AFUERA del polígono.
+'Para poligonales abiertas devuelve la normal a la izquierda del sentido de avance.
+Public Function NormalExteriorLado(P As TPoligonal, ByVal k As Long) As Double
+    Dim ang As Double, xm As Double, ym As Double
+    PuntoMedioLado P, k, xm, ym, ang
+    If P.Cerrada Then
+        ' Antihorario (Sentido=+1): el interior queda a la izquierda -> exterior a la derecha
+        If P.Sentido >= 0 Then NormalExteriorLado = Norm2Pi(ang - BR_PI / 2#) Else NormalExteriorLado = Norm2Pi(ang + BR_PI / 2#)
+    Else
+        NormalExteriorLado = Norm2Pi(ang + BR_PI / 2#)
+    End If
+End Function
+
+'Punto para un texto del lado k: desplazado "desplaz" (m) sobre la normal exterior
+'(desplaz < 0 = hacia adentro), con la rotación legible del texto.
+Public Sub PuntoTextoLado(P As TPoligonal, ByVal k As Long, ByVal desplaz As Double, _
+                          ByRef x As Double, ByRef y As Double, ByRef rot As Double)
+    Dim xm As Double, ym As Double, ang As Double, nrm As Double
+    PuntoMedioLado P, k, xm, ym, ang
+    nrm = NormalExteriorLado(P, k)
+    x = xm + desplaz * Cos(nrm)
+    y = ym + desplaz * Sin(nrm)
+    rot = AnguloLegible(ang)
+End Sub

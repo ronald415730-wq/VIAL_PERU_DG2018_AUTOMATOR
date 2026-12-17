@@ -22,12 +22,12 @@ namespace VialPeru.Plugin.Topo
 {
     public static class modPoligonaVba
     {
-        public const string Version = "1.0.0";
+        public const string Version = "2.0.0";
         private const string ModuloClave = "BIM_ROMS_modFormulario";
         private const string NombreForm = "BIM_ROMS_frmPoligonalROMS";
         private const string ArchivoForm = "BIM_ROMS_frmPoligonalROMS_codigo.txt";
         private const string NombreProyecto = "BIM_ROMS_POLIGONA";
-        private const string NombreDvb = "BIM_ROMS_TOPOGRAFIA_POLIGONA.dvb";
+        private const string NombreDvb = "BIM_ROMS_TOPOGRAFIA_POLIGONA_v" + Version + ".dvb";
 
         /// <summary>Contents\VBA\POLIGONA del bundle (la DLL está en Contents\&lt;versión&gt;).</summary>
         public static string CarpetaFuente

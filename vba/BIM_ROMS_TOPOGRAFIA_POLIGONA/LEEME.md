@@ -1,4 +1,4 @@
-# BIM_ROMS_TOPOGRAFIA_POLIGONA v1.0.0
+# BIM_ROMS_TOPOGRAFIA_POLIGONA v2.0.0
 
 Suite VBA para AutoCAD / Civil 3D: dibujo, cuadros, láminas, memorias, informes y Excel de poligonales.
 Autor: Ing. Ronald Octavio Muro Sandoval – CIP 292149 | Tel: 906490045 | ronald415730@gmail.com – © 2026 BIM_ROMS.
@@ -37,3 +37,5 @@ Autor: Ing. Ronald Octavio Muro Sandoval – CIP 292149 | Tel: 906490045 | ronal
 - Precisión: coordenadas y distancias 0.000, área en ha 0.0000, segundos con 0 o 2 decimales (configurable).
 - Licencia: `#Const CON_LICENCIA = 0` en `modGlobales`. Para exigirla, póngala en 1 y ajuste en `LicenciaOK` el nombre real de la función de `BIM_ROMS_Licencia`.
 - Estado: solo revisión estática (bloques, cp1252, macros, matemática de Crandall). **Aún no se ha probado en AutoCAD.**
+
+Vea ESTRUCTURA_Y_PLAN.md: novedades de la v2.0 (Entrega 1), diagnóstico de los .dvb anteriores y plan de entregas.

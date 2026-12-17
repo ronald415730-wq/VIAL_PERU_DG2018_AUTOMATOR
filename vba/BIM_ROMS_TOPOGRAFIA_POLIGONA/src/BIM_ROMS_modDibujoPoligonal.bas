@@ -74,13 +74,15 @@ Public Sub DibujarPoligonal(P As TPoligonal)
         On Error Resume Next
         Set ent = ThisDrawing.HandleToObject(P.Handle)
         ent.color = et.LineaACI
+        If Len(et.LineaTipo) > 0 Then ent.Linetype = CargarTipoLinea(et.LineaTipo)
+        If et.LineaGrosor > -2 Then ent.Lineweight = et.LineaGrosor
         On Error GoTo 0
     End If
 
     For i = 1 To P.NumV
         If gCfg.DibAng And P.V(i).AngInt > 0 Then DibujarAngulo P, i, ea
-        DibujarNodo P, i, ea, ev
-        If gCfg.DibVert Then DibujarEtiquetaVertice P, i, ev, ea
+        If ea.VerNodo And ev.VerNodo Then DibujarNodo P, i, ea, ev
+        If gCfg.DibVert And ev.VerEtiqueta Then DibujarEtiquetaVertice P, i, ev, ea
     Next i
     If gCfg.DibTramo Then
         For i = 1 To P.NumL
@@ -108,8 +110,8 @@ Private Sub DibujarAngulo(P As TPoligonal, ByVal i As Long, ea As TEstiloAngulo)
     If lmin < 1E+98 And r > 0.35 * lmin Then r = 0.35 * lmin
 
     ' Sector sombreado
-    If ea.SectorHatch Then
-        Set h = SombrearSector(x, y, r, a1, a2)
+    If ea.SectorHatch And ea.VerSector Then
+        Set h = SombrearSector(x, y, r, a1, a2, ea.SectorPatron, ea.SectorEscala)
         If Not h Is Nothing Then
             h.Layer = CAPA_ANG_HATCH
             ColorRGB h, ea.SectorRGB
@@ -120,6 +122,7 @@ Private Sub DibujarAngulo(P As TPoligonal, ByVal i As Long, ea As TEstiloAngulo)
 
     ' Cota angular de AutoCAD (arco + flechas) con el texto en G°M'S"
     hTxt = MM(ea.TextoAltMM)
+    If Not ea.VerArco And Not ea.VerTexto Then Exit Sub
     On Error Resume Next
     Set d = ThisDrawing.ModelSpace.AddDimAngular(Pt(x, y), Polar(x, y, a1, r), Polar(x, y, a2, r), Polar(x, y, bis, r))
     If d Is Nothing Then Exit Sub
@@ -141,7 +144,21 @@ Private Sub DibujarAngulo(P As TPoligonal, ByVal i As Long, ea As TEstiloAngulo)
         .DimensionLineColor = ea.ArcoACI
         .ExtensionLineColor = ea.ArcoACI
         .TextColor = ea.TextoACI
-        .TextOverride = DMS(P.V(i).AngInt, DecSegEfectivo(ea.DecSeg))
+        If ea.VerTexto Then
+            .TextOverride = ea.Prefijo & DMS(P.V(i).AngInt, DecSegEfectivo(ea.DecSeg)) & ea.Sufijo
+        Else
+            .TextOverride = " "
+        End If
+        If Not ea.VerArco Then
+            .DimLine1Suppress = True
+            .DimLine2Suppress = True
+            .Arrowhead1Type = acArrowNone
+            .Arrowhead2Type = acArrowNone
+        End If
+        If ea.ArcoGrosor >= -1 Then .DimensionLineWeight = ea.ArcoGrosor
+        If Len(ea.ArcoTipoLinea) > 0 And UCase$(ea.ArcoTipoLinea) <> "CONTINUOUS" Then
+            .DimensionLinetype = CargarTipoLinea(ea.ArcoTipoLinea)
+        End If
         .TextInside = True
         .TextMovement = acMoveTextNoLeader
         .TextPosition = Polar(x, y, bis, r + hTxt * 1.6)
@@ -153,15 +170,22 @@ End Sub
 
 'Sector circular sombreado (SOLID) entre a1 y a2 en sentido antihorario
 Private Function SombrearSector(ByVal x As Double, ByVal y As Double, ByVal r As Double, _
-                                ByVal a1 As Double, ByVal a2 As Double) As AcadHatch
+                                ByVal a1 As Double, ByVal a2 As Double, _
+                                ByVal patron As String, ByVal escala As Double) As AcadHatch
     Dim arco As AcadArc, l1 As AcadLine, l2 As AcadLine, lazo(0 To 2) As AcadEntity, h As AcadHatch
     On Error Resume Next
     Set arco = ThisDrawing.ModelSpace.AddArc(Pt(x, y), r, a1, a2)
     Set l1 = ThisDrawing.ModelSpace.AddLine(Pt(x, y), arco.StartPoint)
     Set l2 = ThisDrawing.ModelSpace.AddLine(arco.EndPoint, Pt(x, y))
     Set lazo(0) = l1: Set lazo(1) = arco: Set lazo(2) = l2
-    Set h = ThisDrawing.ModelSpace.AddHatch(acHatchPatternTypePreDefined, "SOLID", False)
+    If Len(patron) = 0 Then patron = "SOLID"
+    Set h = ThisDrawing.ModelSpace.AddHatch(acHatchPatternTypePreDefined, patron, False)
+    If h Is Nothing Then Set h = ThisDrawing.ModelSpace.AddHatch(acHatchPatternTypePreDefined, "SOLID", False)
     Err.Clear
+    If UCase$(patron) <> "SOLID" Then
+        If escala <= 0 Then escala = 1
+        h.PatternScale = escala * r / 2#          ' el patrón se adapta al tamaño del sector
+    End If
     h.AppendOuterLoop lazo
     h.Evaluate
     If Err.Number <> 0 Then
@@ -186,7 +210,7 @@ Private Sub DibujarNodo(P As TPoligonal, ByVal i As Long, ea As TEstiloAngulo, e
         Set c = ThisDrawing.ModelSpace.AddCircle(Pt(x, y), MM(ev.NodoRadioMM))
         c.Layer = CAPA_NODO
         c.color = ev.NodoACI
-        c.Linetype = CargarTipoLinea("DASHED")
+        c.Linetype = CargarTipoLinea(IIf(Len(ev.NodoTipoLinea) > 0, ev.NodoTipoLinea, "DASHED"))
         c.LinetypeScale = MM(ev.NodoRadioMM) / 4#
         Etiquetar c, P.Handle, "DIB"
         Exit Sub
@@ -229,13 +253,13 @@ Private Sub DibujarEtiquetaVertice(P As TPoligonal, ByVal i As Long, ev As TEsti
             pts(0) = x: pts(1) = y: pts(2) = 0
             pts(3) = lx: pts(4) = ly: pts(5) = 0
             If ev.Tipo = vtMLeaderCaja Then
-                cont = "{\C" & ev.EtiqACI & ";" & P.V(i).Nombre & "}"
+                cont = "{\C" & ev.EtiqACI & ";" & P.V(i).Nombre & ev.Sufijo & "}"
             Else
                 cont = "{\C" & ev.EtiqACI & ";" & IIf(ev.Subrayado, "\L", "") & _
-                       "VERTICE: " & P.V(i).Nombre & "\P" & _
-                       "NORTE: N: " & Fmt(P.V(i).N, 3) & "\P" & _
-                       "ESTE: E: " & Fmt(P.V(i).E, 3) & "\P" & _
-                       "COTA: Z: " & Fmt(P.V(i).Z, 3) & IIf(ev.Subrayado, "\l", "") & "}"
+                       ev.TxtVertice & P.V(i).Nombre & ev.Sufijo & "\P" & _
+                       ev.TxtNorte & Fmt(P.V(i).N, 3) & "\P" & _
+                       ev.TxtEste & Fmt(P.V(i).E, 3) & _
+                       IIf(ev.VerCota, "\P" & ev.TxtCota & Fmt(P.V(i).Z, 3), "") & IIf(ev.Subrayado, "\l", "") & "}"
             End If
             On Error Resume Next
             Set ml = ThisDrawing.ModelSpace.AddMLeader(pts, 0)
@@ -262,7 +286,7 @@ Private Sub DibujarEtiquetaVertice(P As TPoligonal, ByVal i As Long, ev As TEsti
 
     ' Texto simple (estilo 1 y estilo 4 "P1")
     aci = ev.EtiqACI
-    Set txt = ThisDrawing.ModelSpace.AddText(P.V(i).Nombre, Pt(x, y), hTxt)
+    Set txt = ThisDrawing.ModelSpace.AddText(P.V(i).Nombre & ev.Sufijo, Pt(x, y), hTxt)
     txt.StyleName = EstiloDeFuente(ev.Fuente)
     txt.Alignment = acAlignmentMiddleCenter
     txt.TextAlignmentPoint = Polar(x, y, dirFuera, MM(ev.DesplazMM) * 0.6 + hTxt * 0.9)
@@ -305,6 +329,12 @@ Private Sub DibujarTramo(P As TPoligonal, ByVal k As Long, et As TEstiloTramo)
     sep = MM(et.SeparacionMM) + hTxt / 2#
     t1 = TextoTramo(et.Linea1, P, k, et)
     t2 = TextoTramo(et.Linea2, P, k, et)
+    If Len(t1) > 0 Then t1 = et.Prefijo & t1
+    If Len(t2) > 0 Then
+        t2 = t2 & et.Sufijo
+    ElseIf Len(t1) > 0 Then
+        t1 = t1 & et.Sufijo
+    End If
     If Len(t1) > 0 Then TextoAlineado t1, xm, ym, rot, sep, hTxt, et, P.Handle
     If Len(t2) > 0 Then TextoAlineado t2, xm, ym, rot, -sep, hTxt, et, P.Handle
 End Sub

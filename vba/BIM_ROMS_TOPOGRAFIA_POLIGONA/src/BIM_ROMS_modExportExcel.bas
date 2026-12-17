@@ -343,6 +343,7 @@ End Function
 '=====================================================================================
 Private Sub HojaCompensacion(ws As Object, P As TPoligonal)
     Dim n As Long, i As Long, f As Long, f0 As Long, f1 As Long, ds As Integer, rg As String, met As String
+    Dim RMC As TCompensacion
     PrepararHoja ws
     Titulo ws, 1, 17, "CÁLCULO DE COMPENSACIÓN DE POLIGONAL - " & P.Nombre
     If Not P.Cerrada Or P.NumV < 3 Then
@@ -355,13 +356,15 @@ Private Sub HojaCompensacion(ws As Object, P As TPoligonal)
 
     ' Lista de métodos (columna V, oculta)
     ws.Range("V2").Value = "Bowditch": ws.Range("V3").Value = "Tránsito": ws.Range("V4").Value = "Crandall"
+    ws.Range("V5").Value = "Mínimos cuadrados"
     ws.Columns("V").Hidden = True
 
     ws.Range("A3").Value = "Método de compensación"
-    ws.Range("C3").Value = Choose(IIf(gCfg.MetodoComp < 1 Or gCfg.MetodoComp > 3, 1, gCfg.MetodoComp), "Bowditch", "Tránsito", "Crandall")
+    ws.Range("C3").Value = Choose(IIf(gCfg.MetodoComp < 1 Or gCfg.MetodoComp > N_METODO, 1, gCfg.MetodoComp), _
+                                  "Bowditch", "Tránsito", "Crandall", "Mínimos cuadrados")
     With ws.Range("C3").Validation
         .Delete
-        .Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Operator:=xlBetween, Formula1:="=$V$2:$V$4"
+        .Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Operator:=xlBetween, Formula1:="=$V$2:$V$5"
     End With
     ws.Range("C3").Interior.Color = RGB(254, 249, 195)
     ws.Range("D3").Value = "<- elija el método: la hoja se recalcula"
@@ -386,7 +389,7 @@ Private Sub HojaCompensacion(ws As Object, P As TPoligonal)
     ws.Range("E8").Value = "Crandall B": ws.Range("F8").Formula = "=IFERROR((-C8*F4+F6*C7)/(F4^2-F5*F6),0)"
     ws.Range("E9").Value = "Sentido (+1/-1)": ws.Range("F9").Formula = "=PNEZD!$L$2"
     ws.Range("E10").Value = "Azimut inicial (dec)": ws.Range("F10").Value = P.L(1).Az
-    ws.Range("E11").Value = "Método (n°)": ws.Range("F11").Formula = "=MATCH(C3,$V$2:$V$4,0)"
+    ws.Range("E11").Value = "Método (n°)": ws.Range("F11").Formula = "=MATCH(C3,$V$2:$V$5,0)"
     ws.Range("F10").Interior.Color = RGB(254, 249, 195)
     FormatoTabla ws, 3, 1, 11, 3
     FormatoTabla ws, 4, 5, 11, 6
@@ -394,12 +397,18 @@ Private Sub HojaCompensacion(ws As Object, P As TPoligonal)
     EncabezadoFila ws, f0 - 1, Array("VÉRTICE", "ÁNG. MEDIDO", "ÁNG. MEDIDO (dec)", "CORR. (seg)", "ÁNG. COMP. (dec)", _
                                     "LADO", "DISTANCIA", "AZIMUT (dec)", "AZIMUT", "dE", "dN", "CORR. E", "CORR. N", _
                                     "dE COMP.", "dN COMP.", "ESTE COMP.", "NORTE COMP.", "dE·dN/L", "dE²/L", "dN²/L")
+    ' Mínimos cuadrados: el ajuste se calcula en AutoCAD; sus correcciones van en W y X (ocultas)
+    RMC = Compensar(P, cmpMinCuadrados)
+    ws.Range("W13").Value = "MC corr. ang. (seg)": ws.Range("X13").Value = "MC corr. dist. (m)"
+    ws.Columns("W:X").Hidden = True
     For i = 1 To n
         f = f0 + i - 1
+        ws.Cells(f, 23).Value = RMC.VAng(i)
+        ws.Cells(f, 24).Value = RMC.DistComp(i) - RMC.Dist(i)
         ws.Cells(f, 1).Formula = "=PNEZD!A" & (i + 1)
         ws.Cells(f, 3).Value = P.V(i).AngInt                              ' medido (editable)
         ws.Cells(f, 2).Formula = "=" & FormulaDMS("C" & f, ds)
-        ws.Cells(f, 4).Formula = "=-$C$6/" & n
+        ws.Cells(f, 4).Formula = "=IF($F$11=4,W" & f & ",-$C$6/" & n & ")"
         ws.Cells(f, 5).Formula = "=C" & f & "+D" & f & "/3600"
         ws.Cells(f, 6).Formula = "=PNEZD!A" & (i + 1) & "&""-""&PNEZD!A" & FilaSiguiente(P, i)
         ws.Cells(f, 7).Value = P.L(i).Dist                                ' medida (editable)
@@ -413,10 +422,12 @@ Private Sub HojaCompensacion(ws As Object, P As TPoligonal)
         ws.Cells(f, 11).Formula = "=G" & f & "*COS(RADIANS(H" & f & "))"
         rg = "$J$" & f0 & ":$J$" & f1
         ws.Cells(f, 12).Formula = "=CHOOSE($F$11,-$C$7*G" & f & "/$C$10,IFERROR(-$C$7*ABS(J" & f & ")/SUMPRODUCT(ABS(" & rg & ")),0)," & _
-                                  "IFERROR($F$7*J" & f & "*K" & f & "/G" & f & "+$F$8*J" & f & "^2/G" & f & ",0))"
+                                  "IFERROR($F$7*J" & f & "*K" & f & "/G" & f & "+$F$8*J" & f & "^2/G" & f & ",0)," & _
+                                  "X" & f & "*SIN(RADIANS(H" & f & ")))"
         rg = "$K$" & f0 & ":$K$" & f1
         ws.Cells(f, 13).Formula = "=CHOOSE($F$11,-$C$8*G" & f & "/$C$10,IFERROR(-$C$8*ABS(K" & f & ")/SUMPRODUCT(ABS(" & rg & ")),0)," & _
-                                  "IFERROR($F$7*K" & f & "^2/G" & f & "+$F$8*J" & f & "*K" & f & "/G" & f & ",0))"
+                                  "IFERROR($F$7*K" & f & "^2/G" & f & "+$F$8*J" & f & "*K" & f & "/G" & f & ",0)," & _
+                                  "X" & f & "*COS(RADIANS(H" & f & ")))"
         ws.Cells(f, 14).Formula = "=J" & f & "+L" & f
         ws.Cells(f, 15).Formula = "=K" & f & "+M" & f
         If i = 1 Then
@@ -450,7 +461,7 @@ Private Sub HojaCompensacion(ws As Object, P As TPoligonal)
     ws.Range("R" & f0 & ":T" & f1).NumberFormat = "0.000000"
     ws.Range("C" & f0 & ":C" & f1 & ",G" & f0 & ":G" & f1).Interior.Color = RGB(254, 249, 195)
     ws.Range("A" & (f + 2)).Value = "Celdas amarillas = datos medidos (editables). Ángulo corregido = medido - error/n. " & _
-                                    "Bowditch: corrección proporcional a la distancia;  Tránsito: a |dE| y |dN|;  Crandall: mínimos cuadrados con ángulos fijos."
+                                    "Bowditch: corrección proporcional a la distancia;  Tránsito: a |dE| y |dN|;  Crandall: mínimos cuadrados con ángulos fijos;  Mínimos cuadrados: ajuste con pesos de ángulos y distancias (calculado en AutoCAD)."
     ws.Range("A" & (f + 2)).Font.Italic = True
     ws.Columns("A:T").AutoFit
     ws.Columns("A").ColumnWidth = 26
