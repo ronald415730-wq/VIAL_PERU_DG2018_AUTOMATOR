@@ -47,11 +47,20 @@ namespace VialPeru.Plugin.Topo
         }
 
         // ---------------------- 1. Poligonales, curvas y replanteo ----------------------
-        [CommandMethod("BIM_ROMS_TOPO", "TOPOPOLIG", Normal)] public static void TopoPolig() => Ejecutar("TOPOPOLIG", () => modPoligonal.Ejecutar(true));
+        // TOPOPOLIG, POLIG y BOWDITCH abren la ventana con vista previa; con guion (-TOPOPOLIG...) trabajan en la línea de comandos.
+        private const CommandFlags Ventana_ = CommandFlags.Session;
+        [CommandMethod("BIM_ROMS_TOPO", "TOPOPOLIG", Ventana_)] public static void TopoPolig() => Ejecutar("TOPOPOLIG", () => frmPoligonalEstilos.Mostrar(ModoPoligonal.Suite));
+        [CommandMethod("BIM_ROMS_TOPO", "POLIG", Ventana_)] public static void Polig() => Ejecutar("POLIG", () => frmPoligonalEstilos.Mostrar(ModoPoligonal.Acotar));
+        [CommandMethod("BIM_ROMS_TOPO", "BOWDITCH", Ventana_)] public static void Bowditch() => Ejecutar("BOWDITCH", () => frmPoligonalEstilos.Mostrar(ModoPoligonal.Compensar));
+        [CommandMethod("BIM_ROMS_TOPO", "-TOPOPOLIG", Normal)] public static void TopoPoligL() => Ejecutar("-TOPOPOLIG", () => modPoligonal.Ejecutar(true));
+        [CommandMethod("BIM_ROMS_TOPO", "-POLIG", Normal)] public static void PoligL() => Ejecutar("-POLIG", () => modPoligonal.Ejecutar(false));
+        [CommandMethod("BIM_ROMS_TOPO", "-BOWDITCH", Normal)] public static void BowditchL() => Ejecutar("-BOWDITCH", modReplanteo.Bowditch);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_TOPOREAP", Normal)] public static void Reaplicar() => Ejecutar("BR_TOPOREAP", modEstiloPoligonal.Reaplicar);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_TOPOTOMAR", Normal)] public static void Tomar() => Ejecutar("BR_TOPOTOMAR", modEstiloPoligonal.Tomar);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_COMPDIB", Normal)] public static void CompDib() => Ejecutar("BR_COMPDIB", modEstiloPoligonal.DibujarCompensacion);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_ESTILOS", Ventana_)] public static void Estilos() => Ejecutar("BR_ESTILOS", () => frmPoligonalEstilos.Mostrar(ModoPoligonal.Suite));
         [CommandMethod("BIM_ROMS_TOPO", "TRAZAPOL", Normal)] public static void TrazaPol() => Ejecutar("TRAZAPOL", modPoligonal.Trazar);
-        [CommandMethod("BIM_ROMS_TOPO", "POLIG", Normal)] public static void Polig() => Ejecutar("POLIG", () => modPoligonal.Ejecutar(false));
         [CommandMethod("BIM_ROMS_TOPO", "ACOTACURVA", Normal)] public static void AcotaCurva() => Ejecutar("ACOTACURVA", modPoligonal.AcotarCurvas);
-        [CommandMethod("BIM_ROMS_TOPO", "BOWDITCH", Normal)] public static void Bowditch() => Ejecutar("BOWDITCH", modReplanteo.Bowditch);
         [CommandMethod("BIM_ROMS_TOPO", "REPLANTEO", Normal)] public static void Replanteo() => Ejecutar("REPLANTEO", modReplanteo.Replanteo);
 
         // ---------------------- 2. Cartografía y láminas ISO ----------------------

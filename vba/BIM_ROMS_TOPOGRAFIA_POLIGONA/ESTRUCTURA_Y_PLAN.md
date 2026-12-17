@@ -56,8 +56,8 @@ La meta es que **todo** quede dentro del plugin (C#, sin depender del módulo VB
 
 | Entrega | Contenido |
 |---|---|
-| 1 (esta) | Motor de estilos v2, geometría v2 con mínimos cuadrados, personalización completa, cargador LISP, diagnóstico. |
-| 2 | Motor de estilos y geometría pasados a C# dentro de BIM_ROMS_Topo.dll (mismos campos, mismo registro de estilos), con pruebas automáticas. Pantalla con visor en vivo para TOPOPOLIG, POLIG y BOWDITCH (4 métodos). |
+| 1 (hecha, 1.4.0) | Motor de estilos v2, geometría v2 con mínimos cuadrados, personalización completa, cargador LISP, diagnóstico. |
+| 2 (hecha, 1.5.0) | Motor de estilos y compensación en C#. Cálculo en VialPeru.Normativa con 35 pruebas automáticas: `Poligonal/Compensacion.cs` (4 métodos), `EstiloPoligonal.cs` (estilos A-F y personales, XML) y `DisenoAnotacion.cs` (geometría común a dibujo y vista previa). Dibujo en BIM_ROMS_Topo con `modEstiloPoligonal.cs`. Ventana `frmPoligonalEstilos` con visor en vivo para TOPOPOLIG, POLIG y BOWDITCH; comandos -TOPOPOLIG, -POLIG, -BOWDITCH y BR_TOPOREAP. Los estilos C# se guardan en `%APPDATA%\BIM_ROMS\estilos_poligonal.xml`, separados del registro de estilos VBA. |
 | 3 | Pantallas con visor de TRAZAPOL, ACOTACURVA, REPLANTEO y del panel 4 completo en C#; lotizador y subdivisión por área (de BIM_ROMS_POLIGONALES, ya sin duplicados). |
 | 4 | Panel 2 y gestor de láminas: 10 membretes con atributos, biblioteca BIM_ROMS_LIB con «Refrescar», edición masiva de atributos con Excel, renombrado de layouts, leyendas y MLEADER replicados en la misma coordenada de todos los layouts (de BIM_ROMS_UTILITARIOS). |
 | 5 | Panel 3 y memorias Word: 6 tipos × 6 estilos, portada, índice, gráficos 300 DPI, anexo fotográfico, .docx + .pdf; colectoras GNSS; protocolos COMI/TOPO. |

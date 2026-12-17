@@ -24,11 +24,12 @@ La licencia se pide la primera vez. La clave se escribe oculta y no se muestra e
 
 | Menú | Comando | Qué hace |
 |---|---|---|
-| 1. Poligonales, Curvas y Replanteo | `TOPOPOLIG` | Suite Maestra Automática: una o varias poligonales abiertas o cerradas. Dibuja círculos achurados en los vértices (radio 0.30 o más, color a elección) y nombres en Arial Black. Pone cotas de distancia (solo texto) y cotas angulares internas en G-M-S. Agrega el achurado y el resumen de área, perímetro y hectáreas en el centro. Crea los cuadros en el modelo (lista horizontal o vertical) y el Excel. |
+| 1. Poligonales, Curvas y Replanteo | `TOPOPOLIG` | Suite maestra con ventana y vista previa en vivo. Trae 6 estilos de fábrica (A Clásico, B Catastral SUNARP, C Moderno a colores, D Minimalista, E Ingeniería vial, F Presentación ejecutiva) y permite crear estilos personales. Cada opción es editable: colores ACI/RGB (con el diálogo de color de AutoCAD), 10 fuentes, tipos y grosores de línea, patrón, escala y transparencia del achurado, prefijos y sufijos, e interruptores ON/OFF por elemento. Botones: Aplicar, Reaplicar, Guardar estilo, Renombrar, Restablecer, Eliminar, Exportar, Importar y Ajustar tamaños. `-TOPOPOLIG` trabaja en la línea de comandos con el estilo activo. |
 | | `TRAZAPOL` | Trazar poligonal por azimut o rumbo y distancia |
-| | `POLIG` | Acotar poligonal y cuadro (sin achurado ni Excel) |
+| | `POLIG` | La misma ventana, en modo solo acotar y cuadro (sin achurado ni Excel). `-POLIG` en la línea de comandos |
 | | `ACOTACURVA` | Acotar longitud de arco en curvas (R, L, Δ, cuerda) |
-| | `BOWDITCH` | Compensar poligonal por Bowditch: error, precisión, correcciones y cuadro |
+| | `BOWDITCH` | Ventana de compensación con libreta de campo (ángulos G-M-S y lados) o polilínea. Tiene 4 métodos: Bowditch, Tránsito, Crandall y mínimos cuadrados (σ ángulo, mm + ppm). Calcula tolerancias angular (k√n) y lineal (1/N), compara los métodos y dibuja la poligonal compensada anotada, con su cuadro y Excel. `-BOWDITCH` es el Bowditch clásico en la línea de comandos |
+| | `BR_TOPOREAP` | Reaplica el estilo activo a todas las poligonales ya anotadas |
 | | `REPLANTEO` | Planilla de replanteo con estación total: azimut, ángulo y distancia |
 | 2. Cartografía y Láminas ISO | `GRILLAUTM` | Grilla de coordenadas UTM |
 | | `NORTESC` | Norte geográfico y magnético, y escala gráfica |
@@ -69,3 +70,7 @@ Cuadro de datos técnicos: VÉRTICE · TRAMO · DISTANCIA · RUMBO (G-M-S) · AZ
 ## Desinstalar
 
 Doble clic en **`Desinstalar_BIM_ROMS_C3D.bat`**. La licencia y las opciones se conservan.
+
+## Estilos de poligonal (Entrega 2, versión 1.5.0)
+
+Los estilos se guardan en `%APPDATA%\BIM_ROMS\estilos_poligonal.xml`. Para compartir un estilo, use Exportar e Importar (archivo .xml). Los estilos de fábrica A-F no se pueden borrar, pero sí restablecer. Lo que muestra la vista previa se calcula con la misma geometría que el dibujo.

@@ -43,6 +43,10 @@ namespace VialPeru.Plugin.Topo
         public List<string> Pies { get; set; } = new List<string>();
         /// <summary>Color ACI del texto de cada columna.</summary>
         public short[] Colores { get; set; }
+        /// <summary>Fondo de la fila del título y de la cabecera (ACI); fuente del cuadro (null = Arial).</summary>
+        public short FondoTitulo { get; set; } = 250;
+        public short FondoCabecera { get; set; } = 5;
+        public string Fuente { get; set; }
     }
 
     public static class AcadTopo
@@ -325,7 +329,7 @@ namespace VialPeru.Plugin.Topo
             int nr = 2 + d.Filas.Count + d.Pies.Count;
             var t = new Table { TableStyle = Db.Tablestyle, Position = pos };
             t.SetSize(nr, nc);
-            ObjectId estilo = Arial(tr);
+            ObjectId estilo = string.IsNullOrWhiteSpace(d.Fuente) ? Arial(tr) : modEstiloPoligonal.EstiloFuente(tr, d.Fuente);
             double alto = h * 2.2;
             var anchos = new double[nc];
             for (int c = 0; c < nc; c++)
@@ -350,8 +354,8 @@ namespace VialPeru.Plugin.Topo
             }
 
             t.MergeCells(CellRange.Create(t, 0, 0, 0, nc - 1));
-            Celda(0, 0, d.Titulo, 7, true, 250, 1.15);
-            for (int c = 0; c < nc; c++) Celda(1, c, d.Cabecera[c], 7, true, 5);
+            Celda(0, 0, d.Titulo, 7, true, d.FondoTitulo, 1.15);
+            for (int c = 0; c < nc; c++) Celda(1, c, d.Cabecera[c], 7, true, d.FondoCabecera);
             for (int r = 0; r < d.Filas.Count; r++)
                 for (int c = 0; c < nc; c++)
                     Celda(2 + r, c, d.Filas[r][c], d.Colores != null && c < d.Colores.Length ? d.Colores[c] : (short)7);

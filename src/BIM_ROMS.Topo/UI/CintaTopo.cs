@@ -91,8 +91,9 @@ namespace VialPeru.Plugin.UI
         }
 
         private static string IconoDe(string comando)
-            => comando.StartsWith("BR_POL", StringComparison.OrdinalIgnoreCase) && comando.Length >= 8
-                ? comando.Substring(6, 2) : comando.Substring(0, 2);
+            => comando.StartsWith("BR_POL", StringComparison.OrdinalIgnoreCase) && comando.Length >= 8 ? comando.Substring(6, 2)
+             : comando.StartsWith("BR_TOPO", StringComparison.OrdinalIgnoreCase) && comando.Length >= 9 ? comando.Substring(7, 2)
+             : comando.Substring(0, 2);
 
         private static RibbonButton Boton(string texto, string comando, string ayuda, System.Drawing.Color color, string icono, bool grande)
             => new RibbonButton

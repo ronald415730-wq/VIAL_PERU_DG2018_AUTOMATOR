@@ -76,33 +76,12 @@ namespace VialPeru.Plugin.Topo
             return new Poligono
             {
                 Nombre = nombre, Id = id, Handle = cur.Handle.ToString(), P = v, Cerrado = cerrado,
-                Vertices = Enumerable.Range(0, n).Select(i => C.PrefijoVertice + (C.NumeroInicial + i)).ToArray(),
+                Vertices = Enumerable.Range(0, n).Select(i => EstilosTopo.Activo.NombreVertice(i)).ToArray(),
                 Angulos = ang,
                 Area = cerrado ? Topografia.Area(v) : 0,
                 Perimetro = Topografia.Perimetro(v, cerrado),
                 Centro = Topografia.Centroide(v),
             };
-        }
-
-        /// <summary>Dirección (radianes, desde el eje X) hacia el interior del ángulo en el vértice i.</summary>
-        private static double DireccionInterior(Poligono p, int i)
-        {
-            int n = p.P.Count;
-            var v = p.P[i];
-            if (!p.Cerrado && (i == 0 || i == n - 1))
-            {
-                var o = i == 0 ? p.P[1] : p.P[n - 2];
-                return Math.Atan2(o.Y - v.Y, o.X - v.X);
-            }
-            var sig = p.P[(i + 1) % n]; var ant = p.P[(i - 1 + n) % n];
-            double a1 = Math.Atan2(sig.Y - v.Y, sig.X - v.X), a2 = Math.Atan2(ant.Y - v.Y, ant.X - v.X);
-            double barrido = Topografia.Normalizar360((a2 - a1) * 180 / Math.PI) * Math.PI / 180;   // de v→sig a v→ant, antihorario
-            if (p.Cerrado)
-            {
-                bool antihorario = Topografia.AreaConSigno(p.P) > 0;
-                return antihorario ? a1 + barrido / 2 : a2 + (2 * Math.PI - barrido) / 2;
-            }
-            return barrido <= Math.PI ? a1 + barrido / 2 : a2 + (2 * Math.PI - barrido) / 2;
         }
 
         // =====================================================================
@@ -137,137 +116,16 @@ namespace VialPeru.Plugin.Topo
         // =====================================================================
         //  Anotación de una poligonal
         // =====================================================================
+        /// <summary>Anota la poligonal con el estilo de poligonal activo (biblioteca A-F y personales).</summary>
         public static void Anotar(Transaction tr, BlockTableRecord ms, Poligono p, bool achurar)
-        {
-            var c = C;
-            string org = p.Handle;
-            int n = p.P.Count;
-            ObjectId negra = ArialBlack(tr), arial = Arial(tr);
-            ObjectId dDist = CotaDistancia(tr), dAng = CotaAngulo(tr);
-            bool antihorario = p.Cerrado && Topografia.AreaConSigno(p.P) > 0;
-            Point3d P3((double X, double Y) q) => new Point3d(q.X, q.Y, 0);
-
-            if (c.MoverPolilineaACapa)
-            {
-                var e = (Entity)tr.GetObject(p.Id, OpenMode.ForWrite);
-                Capa(tr, "BR-TOPO-POLIGONAL");
-                e.Layer = "BR-TOPO-POLIGONAL";
-            }
-
-            // 1) Achurado del polígono (primero, para que quede debajo)
-            if (achurar && p.Cerrado && c.AchurarPoligono)
-                Achurar(tr, ms, p.P.Select(q => new Point2d(q.X, q.Y)).ToList(), null, c.PatronAchurado, c.EscalaPatron,
-                        c.ColorAchurado, c.TransparenciaAchurado, "BR-TOPO-ACHURADO", org);
-
-            // 2) Distancias: cota alineada con solo el texto, desplazada hacia el interior
-            if (c.AcotarDistancias)
-                for (int i = 0; i < p.Tramos; i++)
-                {
-                    var a = p.P[i]; var b = p.Sig(i);
-                    double L = Topografia.Distancia(a, b);
-                    if (L < 1e-6) continue;
-                    double nx = -(b.Y - a.Y) / L, ny = (b.X - a.X) / L;       // normal izquierda
-                    if (p.Cerrado && !antihorario) { nx = -nx; ny = -ny; }    // horario: el interior queda a la derecha
-                    double off = c.AlturaCota * 0.9;
-                    var linea = new Point3d((a.X + b.X) / 2 + nx * off, (a.Y + b.Y) / 2 + ny * off, 0);
-                    Agregar(tr, ms, new AlignedDimension(P3(a), P3(b), linea, "", dDist), "BR-TOPO-DISTANCIA", org);
-                }
-
-            for (int i = 0; i < n; i++)
-            {
-                var v = p.P[i];
-                double dir = DireccionInterior(p, i);
-                double ux = Math.Cos(dir), uy = Math.Sin(dir);
-
-                // 3) Ángulo: cota angular de 3 puntos con el arco en el interior del polígono
-                if (c.AcotarAngulos && !double.IsNaN(p.Angulos[i]))
-                {
-                    var sig = p.P[(i + 1) % n]; var ant = p.P[(i - 1 + n) % n];
-                    var arco = new Point3d(v.X + ux * c.RadioArcoAngulo, v.Y + uy * c.RadioArcoAngulo, 0);
-                    Agregar(tr, ms, new Point3AngularDimension(P3(v), P3(sig), P3(ant), arco, "", dAng), "BR-TOPO-ANGULO", org);
-                }
-
-                // 4) Círculo del vértice, achurado
-                if (c.CirculoVertice)
-                {
-                    var ci = new Circle(P3(v), Vector3d.ZAxis, c.RadioVertice);
-                    Agregar(tr, ms, ci, "BR-TOPO-VERTICE", org);
-                    ci.Color = Aci(c.ColorCirculo);
-                    if (c.AchurarCirculo) AchurarCirculo(tr, ms, new Point2d(v.X, v.Y), c.RadioVertice, c.ColorCirculo, "BR-TOPO-VERTICE", org);
-                }
-
-                // 5) Nombre del vértice en Arial Black, por fuera del polígono
-                if (c.EtiquetaVertice)
-                {
-                    double d = c.RadioVertice + c.AlturaTexto * 1.1;
-                    Texto(tr, ms, p.Vertices[i], new Point3d(v.X - ux * d, v.Y - uy * d, 0), c.AlturaTexto, negra, "BR-TOPO-VERTICE-TXT", org);
-                }
-            }
-
-            // 6) Resumen de área, perímetro y hectáreas en el centro
-            if (c.ResumenArea)
-            {
-                string txt = p.Cerrado
-                    ? $"{{\\fArial Black|b1;{p.Nombre}}}\\PÁREA = {F(p.Area, c.DecimalesArea)} m²\\PPERÍMETRO = {F(p.Perimetro, c.DecimalesDistancia)} m\\PÁREA = {F(p.Area / 10000, 4)} ha"
-                    : $"{{\\fArial Black|b1;{p.Nombre}}}\\PLONGITUD = {F(p.Perimetro, c.DecimalesDistancia)} m";
-                var mt = new MText
-                {
-                    Contents = txt, TextHeight = c.AlturaResumen, TextStyleId = arial, Attachment = AttachmentPoint.MiddleCenter,
-                    Location = new Point3d(p.Centro.X, p.Centro.Y, 0), BackgroundFill = true, UseBackgroundColor = true, BackgroundScaleFactor = 1.4,
-                };
-                if (!p.Cerrado)
-                {
-                    int m = (n - 1) / 2;
-                    var a = p.P[m]; var b = p.P[Math.Min(n - 1, m + 1)];
-                    mt.Location = new Point3d((a.X + b.X) / 2, (a.Y + b.Y) / 2 + c.AlturaResumen * 3, 0);
-                }
-                Agregar(tr, ms, mt, "BR-TOPO-AREA", org);
-            }
-        }
+            => modEstiloPoligonal.Anotar(tr, ms, p, EstilosTopo.Activo, achurar);
 
         // =====================================================================
         //  Cuadros
         // =====================================================================
         public static string Datum => $"WGS84 UTM {C.ZonaUTM}{(C.HemisferioSur ? "S" : "N")}";
 
-        public static DatosTabla Cuadro(Poligono p)
-        {
-            var c = C;
-            var cab = new List<string> { "VÉRTICE", "TRAMO", "DISTANCIA (m)", "RUMBO", "AZIMUT" };
-            if (c.ColumnaAngulo) cab.Add(p.Cerrado ? "ÁNG. INTERNO" : "ÁNGULO");
-            cab.Add("ESTE (X)"); cab.Add("NORTE (Y)");
-            var d = new DatosTabla
-            {
-                Hoja = p.Nombre, Titulo = $"CUADRO DE DATOS TÉCNICOS - {p.Nombre}  ({Datum})", Cabecera = cab.ToArray(),
-                Colores = c.ColumnaAngulo ? new short[] { 1, 7, 3, 6, 4, 30, 5, 5 } : new short[] { 1, 7, 3, 6, 4, 5, 5 },
-            };
-            for (int i = 0; i < p.P.Count; i++)
-            {
-                bool hayTramo = i < p.Tramos;
-                var a = p.P[i]; var b = p.Sig(i);
-                double az = Topografia.Azimut(a, b);
-                var f = new List<string>
-                {
-                    p.Vertices[i],
-                    hayTramo ? $"{p.Vertices[i]} - {p.Vertices[(i + 1) % p.P.Count]}" : "",
-                    hayTramo ? Fx(Topografia.Distancia(a, b), c.DecimalesDistancia) : "",
-                    hayTramo ? Topografia.Rumbo(az, c.DecimalesSegundos, c.LetraOeste) : "",
-                    hayTramo ? Topografia.GMS(az, c.DecimalesSegundos) : "",
-                };
-                if (c.ColumnaAngulo) f.Add(double.IsNaN(p.Angulos[i]) ? "" : Topografia.GMS(p.Angulos[i], c.DecimalesSegundos));
-                f.Add(Fx(a.X, 3)); f.Add(Fx(a.Y, 3));
-                d.Filas.Add(f.ToArray());
-            }
-            if (p.Cerrado)
-            {
-                d.Pies.Add($"PERÍMETRO = {F(p.Perimetro, c.DecimalesDistancia)} m");
-                d.Pies.Add($"ÁREA = {F(p.Area, c.DecimalesArea)} m²  ·  {F(p.Area / 10000, 4)} ha");
-                double suma = p.Angulos.Sum(), teor = (p.P.Count - 2) * 180.0;
-                d.Pies.Add($"Σ ÁNGULOS INTERNOS = {Topografia.GMS(suma, c.DecimalesSegundos)}  (teórico {Topografia.GMS(teor)})");
-            }
-            else d.Pies.Add($"LONGITUD TOTAL = {F(p.Perimetro, c.DecimalesDistancia)} m");
-            return d;
-        }
+        public static DatosTabla Cuadro(Poligono p) => modEstiloPoligonal.Cuadro(p, EstilosTopo.Activo, Datum);
 
         public static DatosTabla CuadroResumen(IList<Poligono> ps)
         {

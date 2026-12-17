@@ -79,7 +79,7 @@ namespace VialPeru.Plugin.UI
             var pg = new PropertyGrid
             {
                 Dock = DockStyle.Fill, PropertySort = PropertySort.Categorized, ToolbarVisible = false, HelpVisible = true,
-                BrowsableAttributes = new AttributeCollection(new GrupoAttribute(grupo)),
+                BrowsableAttributes = new AttributeCollection(new GrupoAttribute(grupo), BrowsableAttribute.Yes),
                 LineColor = Tema.Borde, CategoryForeColor = Tema.Texto, ViewBackColor = Color.White,
             };
             _grillas[grupo - 1] = pg;

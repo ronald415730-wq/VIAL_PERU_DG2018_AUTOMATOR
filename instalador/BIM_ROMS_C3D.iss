@@ -6,7 +6,7 @@
 ;  Resultado: instalador\salida\Instalar_BIM_ROMS_C3D.exe (no requiere administrador).
 ; =====================================================================================
 #define AppName "BIM_ROMS_C3D"
-#define AppVersion "1.4.0"
+#define AppVersion "1.5.0"
 
 [Setup]
 AppId={{D51AAD31-93EE-469C-9C79-63FE913ECA66}

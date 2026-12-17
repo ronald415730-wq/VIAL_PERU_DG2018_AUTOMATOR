@@ -56,13 +56,13 @@ namespace VialPeru.Plugin.Topo
         // ----------------------------- Vértices ------------------------------
         [Grupo(1), Grupo(4), Category(cV), DisplayName("Radio del círculo"), Description("Radio del círculo de cada vértice (unidades del dibujo). Recomendado 0.30 o más.")]
         public double RadioVertice { get; set; } = 0.30;
-        [Grupo(1), Grupo(4), Category(cV), DisplayName("Dibujar círculo"), Description("Dibuja un círculo en cada vértice.")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cV), DisplayName("Dibujar círculo"), Description("Dibuja un círculo en cada vértice.")]
         public bool CirculoVertice { get; set; } = true;
-        [Grupo(1), Grupo(4), Category(cV), DisplayName("Achurar círculo"), Description("Rellena el círculo del vértice con el color elegido.")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cV), DisplayName("Achurar círculo"), Description("Rellena el círculo del vértice con el color elegido.")]
         public bool AchurarCirculo { get; set; } = true;
         [Grupo(1), Grupo(4), Category(cV), DisplayName("Color del círculo (ACI)"), Description("Color AutoCAD del círculo y su achurado: 1 rojo, 2 amarillo, 3 verde, 4 cian, 5 azul, 6 magenta, 7 blanco, 30 naranja.")]
         public short ColorCirculo { get; set; } = 1;
-        [Grupo(1), Grupo(4), Category(cV), DisplayName("Rotular vértices"), Description("Escribe el nombre de cada vértice en Arial Black, por fuera del polígono.")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cV), DisplayName("Rotular vértices"), Description("Escribe el nombre de cada vértice en Arial Black, por fuera del polígono.")]
         public bool EtiquetaVertice { get; set; } = true;
         [Grupo(1), Category(cV), DisplayName("Prefijo"), Description("Prefijo del nombre del vértice (V → V1, V2...; P → P1...).")]
         public string PrefijoVertice { get; set; } = "V";
@@ -74,13 +74,13 @@ namespace VialPeru.Plugin.Topo
         // -------------------------- Cotas y ángulos --------------------------
         [Grupo(1), Grupo(4), Category(cC), DisplayName("Altura de cotas"), Description("Altura del texto de distancias y ángulos.")]
         public double AlturaCota { get; set; } = 0.6;
-        [Grupo(1), Category(cC), DisplayName("Acotar distancias"), Description("Cota alineada de AutoCAD en cada tramo, solo con el texto, por dentro del polígono.")]
+        [Browsable(false), Grupo(1), Category(cC), DisplayName("Acotar distancias"), Description("Cota alineada de AutoCAD en cada tramo, solo con el texto, por dentro del polígono.")]
         public bool AcotarDistancias { get; set; } = true;
         [Grupo(1), Category(cC), DisplayName("Decimales de distancia")]
         public int DecimalesDistancia { get; set; } = 2;
-        [Grupo(1), Category(cC), DisplayName("Acotar ángulos"), Description("Cota angular de AutoCAD (arco y flechas) dentro del polígono, en grados-minutos-segundos.")]
+        [Browsable(false), Grupo(1), Category(cC), DisplayName("Acotar ángulos"), Description("Cota angular de AutoCAD (arco y flechas) dentro del polígono, en grados-minutos-segundos.")]
         public bool AcotarAngulos { get; set; } = true;
-        [Grupo(1), Category(cC), DisplayName("Radio del arco del ángulo")]
+        [Browsable(false), Grupo(1), Category(cC), DisplayName("Radio del arco del ángulo")]
         public double RadioArcoAngulo { get; set; } = 3.0;
         [Grupo(1), Category(cC), DisplayName("Decimales de segundos")]
         public int DecimalesSegundos { get; set; } = 0;
@@ -90,19 +90,19 @@ namespace VialPeru.Plugin.Topo
         public bool SentidoHorario { get; set; } = true;
 
         // ------------------------ Achurado y resumen -------------------------
-        [Grupo(1), Grupo(4), Category(cA), DisplayName("Achurar polígono"), Description("Achurado dentro de cada poligonal cerrada (suite TOPOPOLIG).")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cA), DisplayName("Achurar polígono"), Description("Achurado dentro de cada poligonal cerrada (suite TOPOPOLIG).")]
         public bool AchurarPoligono { get; set; } = true;
-        [Grupo(1), Grupo(4), Category(cA), DisplayName("Patrón"), TypeConverter(typeof(PatronesConverter))]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cA), DisplayName("Patrón"), TypeConverter(typeof(PatronesConverter))]
         public string PatronAchurado { get; set; } = "SOLID";
-        [Grupo(1), Grupo(4), Category(cA), DisplayName("Escala del patrón")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cA), DisplayName("Escala del patrón")]
         public double EscalaPatron { get; set; } = 1.0;
-        [Grupo(1), Grupo(4), Category(cA), DisplayName("Color del achurado (ACI)")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cA), DisplayName("Color del achurado (ACI)")]
         public short ColorAchurado { get; set; } = 30;
-        [Grupo(1), Grupo(4), Category(cA), DisplayName("Transparencia %")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cA), DisplayName("Transparencia %")]
         public int TransparenciaAchurado { get; set; } = 70;
-        [Grupo(1), Category(cA), DisplayName("Resumen en el centro"), Description("Área (m²), hectáreas y perímetro en el centro de cada poligonal.")]
+        [Browsable(false), Grupo(1), Category(cA), DisplayName("Resumen en el centro"), Description("Área (m²), hectáreas y perímetro en el centro de cada poligonal.")]
         public bool ResumenArea { get; set; } = true;
-        [Grupo(1), Grupo(4), Category(cA), DisplayName("Altura del resumen")]
+        [Browsable(false), Grupo(1), Grupo(4), Category(cA), DisplayName("Altura del resumen")]
         public double AlturaResumen { get; set; } = 1.2;
         [Grupo(1), Category(cA), DisplayName("Decimales de área")]
         public int DecimalesArea { get; set; } = 2;
@@ -110,7 +110,7 @@ namespace VialPeru.Plugin.Topo
         public string NombrePoligono { get; set; } = "POLÍGONO";
         [Grupo(1), Category(cA), DisplayName("Reemplazar anotaciones anteriores"), Description("Al volver a ejecutar, borra las cotas, textos y achurados creados antes para la misma polilínea.")]
         public bool ReemplazarAnteriores { get; set; } = true;
-        [Grupo(1), Category(cA), DisplayName("Mover polilínea a su capa"), Description("Pasa la polilínea a la capa BR-TOPO-POLIGONAL.")]
+        [Browsable(false), Grupo(1), Category(cA), DisplayName("Mover polilínea a su capa"), Description("Pasa la polilínea a la capa BR-TOPO-POLIGONAL.")]
         public bool MoverPolilineaACapa { get; set; } = true;
 
         // ------------------------------- Cuadros -----------------------------
@@ -120,7 +120,7 @@ namespace VialPeru.Plugin.Topo
         public bool CuadrosHorizontal { get; set; } = true;
         [Grupo(1), Category(cT), DisplayName("Cuadro resumen"), Description("Cuadro resumen cuando se eligen varias poligonales.")]
         public bool CuadroResumen { get; set; } = true;
-        [Grupo(1), Category(cT), DisplayName("Columna de ángulo")]
+        [Browsable(false), Grupo(1), Category(cT), DisplayName("Columna de ángulo")]
         public bool ColumnaAngulo { get; set; } = true;
         [Grupo(1), Grupo(4), Category(cT), DisplayName("Altura de texto de cuadros")]
         public double AlturaTextoTabla { get; set; } = 1.0;
