@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  Catálogo único de los comandos de BIM_ROMS Topografía: lo usan la cinta, el menú
 //  desplegable, la ventana BR_TOPO y la pestaña 10 de BIM_ROMS_C3D.
 // =====================================================================================
@@ -67,7 +67,9 @@ namespace VialPeru.Plugin.Topo
                 new ComandoTopo("EXPORTKML", "Exportar Poligonal a Google Earth KML", "Google\nEarth",
                     "Convierte poligonales y puntos de UTM a WGS84 y genera el KML con área, perímetro y vértices."),
                 new ComandoTopo("MEMORIAWORD", "Generar Memoria Descriptiva Word", "Memoria\nWord",
-                    "Memoria descriptiva .docx: generalidades, ubicación, datum, linderos por el Norte/Este/Sur/Oeste, área, perímetro, cuadro técnico y firma CIP.")),
+                    "Memoria descriptiva completa .docx: portada, índice, definición, objetivos, base legal, antecedentes, ubicación con croquis (grilla UTM, norte geográfico y magnético, escala gráfica), sistema de referencia, metodología, equipos de precisión, materiales, personal, linderos, área, cuadro técnico, conclusiones, firma CIP y anexos (certificados de calibración, panel fotográfico, memoria de cálculo y planos)."),
+                new ComandoTopo("MEMORIACALCULO", "Generar Memoria de Cálculo Word", "Memoria\ncálculo",
+                    "Memoria de cálculo .docx: coordenadas UTM y geográficas, ángulos internos con comprobación, azimuts, rumbos, proyecciones, área por Gauss, factores de escala y elevación, distancias y área topográficas.")),
             new GrupoTopo(4, "Poligonal ROMS: estilos, cuadros, Excel y memorias",
                 new ComandoTopo("BR_POLIGONA", "Poligonal ROMS (formulario de estilos)", "Poligonal\nROMS",
                     "Ventana no modal con vista previa: 4 estilos de ángulo, 4 de tramo, 4 de vértice/MLeader, 6 resúmenes, 6 cuadros, 4 membretes, 4 memorias, 3 informes y 4 temas de Excel."),

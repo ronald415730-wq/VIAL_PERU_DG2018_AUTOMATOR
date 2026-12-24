@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  BIM_ROMS_Topo - Punto de entrada (AutoCAD y Civil 3D 2024-2027)
 //  NETLOAD BIM_ROMS_Topo.dll (o el instalador) → pestaña y menú "BIM_ROMS Topografía".
 //  Cada comando comprueba la licencia BIM_ROMS antes de ejecutarse.
@@ -75,6 +75,7 @@ namespace VialPeru.Plugin.Topo
         [CommandMethod("BIM_ROMS_TOPO", "EXPORTGNSS", Normal)] public static void ExportGnss() => Ejecutar("EXPORTGNSS", modGnss.ExportarGnss);
         [CommandMethod("BIM_ROMS_TOPO", "EXPORTKML", Normal)] public static void ExportKml() => Ejecutar("EXPORTKML", modGnss.ExportarKml);
         [CommandMethod("BIM_ROMS_TOPO", "MEMORIAWORD", Normal)] public static void MemoriaWord() => Ejecutar("MEMORIAWORD", modGnss.MemoriaWord);
+        [CommandMethod("BIM_ROMS_TOPO", "MEMORIACALCULO", Normal)] public static void MemoriaCalculo() => Ejecutar("MEMORIACALCULO", modGnss.MemoriaCalculo);
 
         // ---------------------- 4. Poligonal ROMS (suite VBA integrada) ----------------------
         private const CommandFlags Vba = CommandFlags.Modal | CommandFlags.NoBlockEditor;

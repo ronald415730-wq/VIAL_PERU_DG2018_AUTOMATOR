@@ -1,10 +1,11 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  GNSS, Google Earth y memorias:
 //  IMPORTCSV   · importa puntos de campo (PNEZD, PENZD, NEZ, ENZ...) como puntos COGO
 //                (Civil 3D) o como puntos AutoCAD con número, cota y descripción
 //  EXPORTGNSS  · exporta puntos y vértices para la colectora GNSS / estación total (CSV)
 //  EXPORTKML   · exporta poligonales y puntos a Google Earth (UTM → WGS84)
-//  MEMORIAWORD · genera la memoria descriptiva (.docx) con linderos, área y cuadro técnico
+//  MEMORIAWORD · memoria descriptiva completa (.docx) con anexos: ver modMemoria
+//  MEMORIACALCULO · memoria de cálculo detallada (.docx)
 // =====================================================================================
 using System;
 using System.Collections.Generic;
@@ -339,7 +340,10 @@ namespace VialPeru.Plugin.Topo
             return t;
         }
 
-        public static void MemoriaWord()
+        public static void MemoriaWord() => GenerarMemoria(false);
+        public static void MemoriaCalculo() => GenerarMemoria(true);
+
+        private static void GenerarMemoria(bool soloCalculo)
         {
             var c = C;
             var ids = Seleccionar("\nSeleccione la(s) poligonal(es) CERRADA(S) del predio: ", "LWPOLYLINE,POLYLINE");
@@ -360,71 +364,10 @@ namespace VialPeru.Plugin.Topo
             }
             if (lista.Count == 0) { Log.Info("No hay poligonales cerradas."); return; }
 
-            string ruta = RutaSalida("Memoria_Descriptiva", "docx");
-            string ubic = string.Join(", ", new[] { c.Distrito, c.Provincia, c.Departamento }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            int dec = c.DecimalesDistancia;
-            using (var docx = WordprocessingDocument.Create(ruta, WordprocessingDocumentType.Document))
-            {
-                var main = docx.AddMainDocumentPart();
-                var body = new W.Body();
-                main.Document = new W.Document(body);
-                void P(string s, bool b = false, int pt = 11, W.JustificationValues? j = null, string col = null) => body.Append(Par(s, b, pt, j, col));
-
-                P("MEMORIA DESCRIPTIVA", true, 16, W.JustificationValues.Center, "1F3864");
-                P(c.Proyecto?.ToUpperInvariant(), true, 12, W.JustificationValues.Center);
-                P("");
-                P("1. GENERALIDADES", true, 12, null, "1F3864");
-                P($"La presente memoria descriptiva corresponde al levantamiento topográfico del predio " +
-                  $"{(string.IsNullOrWhiteSpace(c.Propietario) ? "" : "de propiedad de " + c.Propietario + ", ")}" +
-                  $"realizado para el proyecto \"{c.Proyecto}\". Se describen sus linderos, medidas perimétricas, área y coordenadas de los vértices.");
-                P("2. UBICACIÓN", true, 12, null, "1F3864");
-                P(string.IsNullOrWhiteSpace(ubic) ? "Ubicación: (completar distrito, provincia y departamento en las opciones de BIM_ROMS Topografía)." :
-                  $"El predio se ubica en el distrito de {c.Distrito}, provincia de {c.Provincia}, departamento de {c.Departamento}.");
-                P("3. SISTEMA DE REFERENCIA", true, 12, null, "1F3864");
-                P($"Las coordenadas están referidas al sistema {modPoligonal.Datum} (Datum WGS84, proyección UTM, zona {c.ZonaUTM} " +
-                  $"{(c.HemisferioSur ? "Sur" : "Norte")}). Las distancias son horizontales en metros y los ángulos en grados sexagesimales.");
-
-                int seccion = 4;
-                foreach (var p in lista)
-                {
-                    string sufijo = lista.Count > 1 ? " - " + p.Nombre : "";
-                    P($"{seccion++}. LINDEROS Y MEDIDAS PERIMÉTRICAS{sufijo}", true, 12, null, "1F3864");
-                    foreach (var (lado, tramos) in Linderos(p))
-                    {
-                        double total = tramos.Sum(i => Topografia.Distancia(p.P[i], p.Sig(i)));
-                        string detalle = string.Join("; ", tramos.Select(i =>
-                            $"tramo {p.Vertices[i]}-{p.Vertices[(i + 1) % p.P.Count]} de {Fx(Topografia.Distancia(p.P[i], p.Sig(i)), dec)} m " +
-                            $"(rumbo {Topografia.Rumbo(Topografia.Azimut(p.P[i], p.Sig(i)), c.DecimalesSegundos, c.LetraOeste)})"));
-                        P($"Por el {lado}: colinda con {c.Colindante}, en {(tramos.Count == 1 ? "línea recta de 1 tramo" : $"línea quebrada de {tramos.Count} tramos")}: " +
-                          $"{detalle}. Total {Fx(total, dec)} m.");
-                    }
-                    P($"{seccion++}. ÁREA Y PERÍMETRO{sufijo}", true, 12, null, "1F3864");
-                    P($"Área: {F(p.Area, c.DecimalesArea)} m² ({F(p.Area / 10000, 4)} ha).   Perímetro: {F(p.Perimetro, dec)} m.", true);
-                    P($"{seccion++}. CUADRO DE DATOS TÉCNICOS{sufijo}", true, 12, null, "1F3864");
-                    var d = modPoligonal.Cuadro(p);
-                    body.Append(Tabla(d));
-                    foreach (var pie in d.Pies) P(pie, false, 9);
-                }
-                if (lista.Count > 1)
-                {
-                    double tot = lista.Sum(p => p.Area);
-                    P($"{seccion++}. RESUMEN", true, 12, null, "1F3864");
-                    body.Append(Tabla(modPoligonal.CuadroResumen(lista)));
-                    P($"Área total: {F(tot, c.DecimalesArea)} m² ({F(tot / 10000, 4)} ha).", true);
-                }
-                P("");
-                P($"{(string.IsNullOrWhiteSpace(c.Distrito) ? "" : c.Distrito + ", ")}{DateTime.Today.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("es-PE"))}", false, 11, W.JustificationValues.Right);
-                P(""); P(""); P("");
-                P("____________________________________", false, 11, W.JustificationValues.Center);
-                P(c.Profesional, true, 11, W.JustificationValues.Center);
-                if (!string.IsNullOrWhiteSpace(c.RegistroCIP)) P("Reg. CIP N° " + c.RegistroCIP, false, 11, W.JustificationValues.Center);
-                P(Licencia.Empresa, false, 9, W.JustificationValues.Center, "7F7F7F");
-                body.Append(new W.SectionProperties(
-                    new W.PageSize { Width = 11906, Height = 16838 },
-                    new W.PageMargin { Top = 1418, Bottom = 1418, Left = 1701, Right = 1418, Header = 709, Footer = 709 }));
-                main.Document.Save();
-            }
-            Log.Info($"Memoria descriptiva ({lista.Count} predio(s)): {ruta}");
+            string ruta = RutaSalida(soloCalculo ? "Memoria_de_Calculo" : "Memoria_Descriptiva", "docx");
+            modMemoria.Generar(lista, ruta, soloCalculo);
+            Log.Info($"{(soloCalculo ? "Memoria de cálculo" : "Memoria descriptiva completa")} ({lista.Count} predio(s)): {ruta}");
+            if (string.IsNullOrWhiteSpace(c.CarpetaFotos) && !soloCalculo) Log.Info("Sugerencia: indique la carpeta de fotos y de certificados en «10. Memoria descriptiva» para completar los anexos 1 y 2.");
             if (c.AbrirArchivo) Abrir(ruta);
         }
     }

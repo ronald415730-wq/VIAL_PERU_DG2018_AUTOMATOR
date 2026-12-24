@@ -160,3 +160,28 @@ public class PktInfoTests
         finally { System.IO.Directory.Delete(dir, true); }
     }
 }
+
+public class MemoriaCalculoTests
+{
+    [Fact] public void RectanguloEnLima()
+    {
+        // rectángulo de 100 × 50 m cerca de Lima (zona 18 S)
+        var p = new System.Collections.Generic.List<(double X, double Y)> { (280000, 8660000), (280100, 8660000), (280100, 8660050), (280000, 8660050) };
+        var m = VialPeru.Normativa.Poligonal.MemoriaCalculo.Calcular(p, new[] { "P1", "P2", "P3", "P4" }, 18, true, 150);
+        Assert.Equal(5000, m.AreaUtm, 6);
+        Assert.Equal(300, m.PerimetroUtm, 6);
+        Assert.Equal(360, m.SumaAngulos, 6);
+        Assert.Equal(0, m.ErrorAngular, 6);
+        Assert.Equal(0, m.SumaDeltaE, 6);
+        Assert.Equal(0, m.SumaXiYj - m.SumaXjYi - 2 * m.AreaUtm, 0);
+        Assert.InRange(m.CentroLat, -12.2, -11.9);
+        Assert.InRange(m.FactorEscalaMedio, 1.0000, 1.0005);   // a ~220 km del meridiano central k > 1
+        Assert.True(m.FactorElevacion < 1);
+        Assert.Equal(m.PerimetroUtm / m.FactorCombinado, m.PerimetroTopo, 3);
+        Assert.Equal(90, m.Filas[0].Azimut, 6);
+        Assert.Equal("P1 - P2", m.Filas[0].Lado);
+    }
+
+    [Fact] public void FactorEscalaEnMeridianoCentral() =>
+        Assert.Equal(0.9996, VialPeru.Normativa.Poligonal.MemoriaCalculo.FactorEscalaUtm(500000, -12), 9);
+}
