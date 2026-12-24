@@ -13,8 +13,8 @@
                     Name="BIM_ROMS"
                     Description="BIM_ROMS_UTILIDADES (topografía, AutoCAD / Civil 3D) y BIM_ROMS_CARRETERAS (diseño vial DG-2018, obras, membretes y ploteo, Civil 3D)"
                     Author="BIM_ROMS · Ing. Ronald Muro Sandoval"
-                    AppVersion="1.7.0"
-                    FriendlyVersion="1.7.0"
+                    AppVersion="1.7.1"
+                    FriendlyVersion="1.7.1"
                     ProductCode="{D51AAD31-93EE-469C-9C79-63FE913ECA66}"
                     UpgradeCode="{0520EAAD-1C32-4A60-A9E8-349D998BDCED}"
                     HelpFile="./Contents/Manual_BIM_ROMS.html">
@@ -23,7 +23,7 @@
   <!-- 2024: BIM_ROMS_UTILIDADES en AutoCAD 2024 y todos sus verticales (incluye Civil 3D 2024) -->
   <Components Description="BIM_ROMS_UTILIDADES para AutoCAD / Civil 3D 2024">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
-    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.1"
                     ModuleName="./Contents/2024/BIM_ROMS_Topo.dll"
                     AppDescription="BIM_ROMS_UTILIDADES 2024: poligonales, cartografía ISO, GNSS, KML y memorias"
                     LoadOnAutoCADStartup="True" />
@@ -31,7 +31,7 @@
   <!-- 2024: BIM_ROMS_CARRETERAS solo en Civil 3D 2024 -->
   <Components Description="BIM_ROMS_CARRETERAS para Civil 3D 2024">
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R24.3" SeriesMax="R24.3" />
-    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.1"
                     ModuleName="./Contents/2024/BIM_ROMS_C3D.dll"
                     AppDescription="BIM_ROMS_CARRETERAS para Civil 3D 2024"
                     LoadOnAutoCADStartup="True" />
@@ -39,7 +39,7 @@
   <!-- 2025: BIM_ROMS_UTILIDADES en AutoCAD 2025 y todos sus verticales (incluye Civil 3D 2025) -->
   <Components Description="BIM_ROMS_UTILIDADES para AutoCAD / Civil 3D 2025">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" SeriesMax="R25.0" />
-    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.1"
                     ModuleName="./Contents/2025/BIM_ROMS_Topo.dll"
                     AppDescription="BIM_ROMS_UTILIDADES 2025: poligonales, cartografía ISO, GNSS, KML y memorias"
                     LoadOnAutoCADStartup="True" />
@@ -47,7 +47,7 @@
   <!-- 2025: BIM_ROMS_CARRETERAS solo en Civil 3D 2025 -->
   <Components Description="BIM_ROMS_CARRETERAS para Civil 3D 2025">
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R25.0" SeriesMax="R25.0" />
-    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.1"
                     ModuleName="./Contents/2025/BIM_ROMS_C3D.dll"
                     AppDescription="BIM_ROMS_CARRETERAS para Civil 3D 2025"
                     LoadOnAutoCADStartup="True" />
@@ -55,7 +55,7 @@
   <!-- 2026: BIM_ROMS_UTILIDADES en AutoCAD 2026 y todos sus verticales (incluye Civil 3D 2026) -->
   <Components Description="BIM_ROMS_UTILIDADES para AutoCAD / Civil 3D 2026">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.1" SeriesMax="R25.1" />
-    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.1"
                     ModuleName="./Contents/2026/BIM_ROMS_Topo.dll"
                     AppDescription="BIM_ROMS_UTILIDADES 2026: poligonales, cartografía ISO, GNSS, KML y memorias"
                     LoadOnAutoCADStartup="True" />
@@ -63,7 +63,7 @@
   <!-- 2026: BIM_ROMS_CARRETERAS solo en Civil 3D 2026 -->
   <Components Description="BIM_ROMS_CARRETERAS para Civil 3D 2026">
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R25.1" SeriesMax="R25.1" />
-    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.1"
                     ModuleName="./Contents/2026/BIM_ROMS_C3D.dll"
                     AppDescription="BIM_ROMS_CARRETERAS para Civil 3D 2026"
                     LoadOnAutoCADStartup="True" />
@@ -71,7 +71,7 @@
   <!-- 2027: BIM_ROMS_UTILIDADES en AutoCAD 2027 y todos sus verticales (incluye Civil 3D 2027) -->
   <Components Description="BIM_ROMS_UTILIDADES para AutoCAD / Civil 3D 2027">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.9" />
-    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_UTILIDADES" Version="1.7.1"
                     ModuleName="./Contents/2027/BIM_ROMS_Topo.dll"
                     AppDescription="BIM_ROMS_UTILIDADES 2027: poligonales, cartografía ISO, GNSS, KML y memorias"
                     LoadOnAutoCADStartup="True" />
@@ -79,7 +79,7 @@
   <!-- 2027: BIM_ROMS_CARRETERAS solo en Civil 3D 2027 -->
   <Components Description="BIM_ROMS_CARRETERAS para Civil 3D 2027">
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R26.0" SeriesMax="R26.9" />
-    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.0"
+    <ComponentEntry AppName="BIM_ROMS_CARRETERAS" Version="1.7.1"
                     ModuleName="./Contents/2027/BIM_ROMS_C3D.dll"
                     AppDescription="BIM_ROMS_CARRETERAS para Civil 3D 2027"
                     LoadOnAutoCADStartup="True" />
