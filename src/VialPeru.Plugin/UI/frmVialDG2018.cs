@@ -294,6 +294,8 @@ namespace VialPeru.Plugin.UI
         private readonly CheckBox chkRegenerarMbt = Check("Regenerar si ya existe", false);
         private readonly Button btnGenerar20 = Boton("Generar los 20 estilos (formato elegido)");
         private readonly Button btnCatalogoMbt = Boton("Insertar catálogo en el modelo");
+        private readonly Button btnLaminaVial = Boton("Láminas de planta por el eje (LAMINAVIAL)");
+        private readonly Button btnOpcionesLamina = Boton("Opciones de lámina (grilla, norte, membrete)");
         private readonly ComboBox cboBloqueDibujo = Combo(true);
         private readonly Button btnRefrescarBloques = Boton("⟳ Bloques");
         private readonly TextBox txtPlantillaMbt = Texto();
@@ -785,6 +787,8 @@ namespace VialPeru.Plugin.UI
             cboPapel.Enabled = false;
 
             var g = new Grilla4(tabPrincipal, "8 · Layouts y página");
+            g.Seccion("Láminas automáticas de la vía");
+            g.Botones(btnLaminaVial, btnOpcionesLamina);
             g.Seccion("Layouts a configurar");
             g.Par("Layouts", clbLayPag);
             g.Botones(btnTodosPag, btnNingunoPag);
@@ -880,6 +884,8 @@ namespace VialPeru.Plugin.UI
                 modMembretes.GenerarLos20(cboFormatoMbt.Text, rbHojaH.Checked, chkRegenerarMbt.Checked);
                 RefrescarPloteo();
             }, refrescar: false);
+            btnLaminaVial.Click += (s, e) => EnviarComando("LAMINAVIAL");
+            btnOpcionesLamina.Click += (s, e) => EnviarComando("PLANOPERIMETRICO");
             btnCatalogoMbt.Click += (s, e) => Ejecutar("Catálogo de membretes", () => modMembretes.InsertarCatalogo(), refrescar: false);
             btnRefrescarBloques.Click += (s, e) => Ejecutar("Bloques", RefrescarPloteo, refrescar: false);
             btnExaminarPlantillaMbt.Click += (s, e) => Examinar(txtPlantillaMbt, "Dibujos y plantillas (*.dwg;*.dwt)|*.dwg;*.dwt", false);
@@ -1061,6 +1067,13 @@ namespace VialPeru.Plugin.UI
         }
 
         /// <summary>Llena layouts, bloques, trazadores, CTB y page setups (pestañas 7 a 9).</summary>
+        /// <summary>Ejecuta un comando de BIM_ROMS_UTILIDADES (se cargan juntos en Civil 3D).</summary>
+        private static void EnviarComando(string comando)
+        {
+            var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+            doc?.SendStringToExecute("\x03\x03_" + comando + " ", true, false, true);
+        }
+
         private void RefrescarPloteo()
         {
             var lay = modLayoutsPloteo.ListarLayouts();

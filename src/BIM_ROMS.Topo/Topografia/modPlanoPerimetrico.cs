@@ -21,7 +21,7 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace VialPeru.Plugin.Topo
 {
-    public static class modPlanoPerimetrico
+    public static partial class modPlanoPerimetrico
     {
         private static ConfigPlano P => ConfigPlano.Actual;
         private const string MarcaLayout = "PP-LAYOUT";
@@ -127,12 +127,18 @@ namespace VialPeru.Plugin.Topo
             }
             fi.Lamina = NombreLamina(numero, enLote);
 
-            // Ubicación política (INEI) a partir del centroide
+            Ubicar(fi, pol.Centro.X, pol.Centro.Y);
+            return fi;
+        }
+
+        /// <summary>Región, provincia, distrito, ubigeo y punto geográfico (INEI) del punto (x, y) del modelo.</summary>
+        private static void Ubicar(Ficha fi, double x, double y)
+        {
             var t = ConfigTopo.Actual;
             fi.Region = P.Region; fi.Provincia = P.Provincia; fi.Distrito = P.Distrito; fi.Ubigeo = P.Ubigeo;
             try
             {
-                var (lat, lon) = Topografia.UtmAGeo(pol.Centro.X, pol.Centro.Y, t.ZonaUTM, t.HemisferioSur);
+                var (lat, lon) = Topografia.UtmAGeo(x, y, t.ZonaUTM, t.HemisferioSur);
                 fi.Lat = lat; fi.Lon = lon;
                 if (P.UbicacionAutomatica || P.UbicacionModo == 1)
                 {
@@ -151,7 +157,6 @@ namespace VialPeru.Plugin.Topo
             if (string.IsNullOrWhiteSpace(fi.Region)) fi.Region = t.Departamento;
             if (string.IsNullOrWhiteSpace(fi.Provincia)) fi.Provincia = t.Provincia;
             if (string.IsNullOrWhiteSpace(fi.Distrito)) fi.Distrito = t.Distrito;
-            return fi;
         }
 
         /// <summary>Lámina simple: el nombre escrito. En lote: prefijo + correlativo (PU-01 → PU-01, PU-02…).</summary>

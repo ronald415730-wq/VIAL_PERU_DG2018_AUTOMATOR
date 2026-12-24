@@ -77,6 +77,9 @@ namespace VialPeru.Plugin.Topo
         [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_GENERAR", CommandFlags.Modal | CommandFlags.NoBlockEditor | CommandFlags.UsePickSet)] public static void PlanoGenerar() => Ejecutar("BR_PLANO_GENERAR", () => { modPlanoPerimetrico.Generar(); frmPlanoPerimetrico.Instancia?.Refrescar(); });
         // Lámina automática: seleccionar predios (o una capa) y generar todas sus láminas con las opciones guardadas
         [CommandMethod("BIM_ROMS_TOPO", "LAMINAAUTO", CommandFlags.Modal | CommandFlags.NoBlockEditor | CommandFlags.UsePickSet)] public static void LaminaAuto() => Ejecutar("LAMINAAUTO", modPlanoPerimetrico.Generar);
+        // Láminas de carretera: seleccionar el eje (polilínea o alineamiento) y generar las láminas de planta
+        [CommandMethod("BIM_ROMS_TOPO", "LAMINAVIAL", CommandFlags.Modal | CommandFlags.NoBlockEditor)] public static void LaminaVial() => Ejecutar("LAMINAVIAL", modPlanoPerimetrico.GenerarVial);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_LAMVIAL", CommandFlags.Modal | CommandFlags.NoBlockEditor)] public static void BrLamVial() => Ejecutar("LAMINAVIAL", modPlanoPerimetrico.GenerarVial);
         [CommandMethod("BIM_ROMS_TOPO", "BR_LAMINAS", CommandFlags.Modal | CommandFlags.NoBlockEditor | CommandFlags.UsePickSet)] public static void BrLaminas() => Ejecutar("LAMINAAUTO", modPlanoPerimetrico.Generar);
         [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_CENTROIDE", Normal)] public static void PlanoCentroide() => Ejecutar("BR_PLANO_CENTROIDE", modPlanoPerimetrico.Centroide);
         [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_LEYENDA", Normal)] public static void PlanoLeyenda() => Ejecutar("BR_PLANO_LEYENDA", modPlanoPerimetrico.Leyenda);

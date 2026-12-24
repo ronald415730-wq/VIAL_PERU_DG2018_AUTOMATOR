@@ -52,7 +52,7 @@ namespace VialPeru.Plugin.UI
             _lateral.Paint += (s, e) => { using var p = new Pen(Borde); e.Graphics.DrawLine(p, _lateral.Width - 1, 8, _lateral.Width - 1, _lateral.Height - 8); };
             var tit = new Label { Text = "Secciones", ForeColor = Tenue, Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 8.5f) };
             var lista = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Fondo };
-            foreach (var (n, ic) in new[] { ("Plano", "🗋"), ("Polígono", "⬡"), ("Tabla", "▦"), ("Grilla", "⊞"), ("Norte", "⮝"), ("Membrete", "▤"), ("Etiquetas", "🏷") })
+            foreach (var (n, ic) in new[] { ("Plano", "🗋"), ("Polígono", "⬡"), ("Tabla", "▦"), ("Grilla", "⊞"), ("Norte", "⮝"), ("Membrete", "▤"), ("Etiquetas", "🏷"), ("Carretera", "🛣") })
             {
                 var b = BotonPlano(ic + "  " + n, 130, 38);
                 b.TextAlign = ContentAlignment.MiddleLeft; b.Tag = n;
@@ -113,6 +113,7 @@ namespace VialPeru.Plugin.UI
                 case "Grilla": SeccionGrilla(); break;
                 case "Norte": SeccionNorte(); break;
                 case "Membrete": SeccionMembrete(); break;
+                case "Carretera": SeccionCarretera(); break;
                 default: SeccionEtiquetas(); break;
             }
             _contenido.ResumeLayout();
@@ -423,6 +424,27 @@ namespace VialPeru.Plugin.UI
         }
 
         // ------------------------------ Etiquetas ------------------------------
+        private void SeccionCarretera()
+        {
+            var c = Card("🛣", "LÁMINAS DE CARRETERA (LAMINAVIAL)");
+            string[] fmts = { "A3", "A2", "A1" };
+            int fs = Math.Max(0, Array.IndexOf(fmts, C.VialFormato));
+            Fila(c, "Formato", Segmentado(fmts, fs, i => C.VialFormato = fmts[i]));
+            Fila(c, "Escala de la planta   1 :", ComboEscala(C.VialEscala, v => C.VialEscala = v));
+            Fila(c, "Primera lámina", Caja(C.VialLamina, v => C.VialLamina = v, 140));
+            Fila(c, "Plano ({PK0}, {PK1})", Caja(C.VialPlano, v => C.VialPlano = v, 250));
+            Fila(c, "Progresiva inicial (m) para polilíneas", Paso(C.VialPkInicial, 10, v => C.VialPkInicial = v, "m", 0));
+            Fila(c, "Marca de progresiva cada", Paso(C.VialPasoMarca, 5, v => C.VialPasoMarca = v, "m"));
+            Fila(c, "Texto de progresiva cada", Paso(C.VialPasoEtiqueta, 10, v => C.VialPasoEtiqueta = v, "m"));
+            Fila(c, "Tamaño del texto", Paso(C.VialTamTexto, 0.1, v => C.VialTamTexto = v, "mm"));
+            Fila(c, "Líneas de corte entre láminas", Interruptor(C.VialLineasCorte, v => C.VialLineasCorte = v));
+            Fila(c, "Color de progresivas", ColorAci(C.VialColorProgresivas, v => C.VialColorProgresivas = v));
+            Nota(c, "Seleccione el eje (polilínea, línea, arco o alineamiento de Civil 3D). Se crea una lámina por tramo, con el viewport girado según la vía, la grilla, el norte, la escala gráfica y el membrete de este plano. La ubicación es el plano clave de toda la vía (o el mapa del Perú si lo eligió en Plano). Los alineamientos usan su propia progresiva inicial.");
+            var b = BotonGradiente("🛣  Generar láminas de la vía", 240, 40); b.Margin = new Padding(0, 14, 0, 0);
+            b.Click += (s, e) => Lanzar("LAMINAVIAL");
+            _flujo.Controls.Add(b);
+        }
+
         private void SeccionEtiquetas()
         {
             foreach (var (tit, cmd, tipo) in new[] { ("CENTROIDE", "BR_PLANO_CENTROIDE", 0), ("LEYENDA", "BR_PLANO_LEYENDA", 1) })
@@ -655,7 +677,7 @@ namespace VialPeru.Plugin.UI
             return p;
         }
 
-        private static Control Paso(double valor, double paso, Action<double> alCambiar, string unidad)
+        private static Control Paso(double valor, double paso, Action<double> alCambiar, string unidad, double? minimo = null)
         {
             double v = valor;
             var p = new FlowLayoutPanel { AutoSize = true, BackColor = Tarjeta, Margin = new Padding(0) };
@@ -663,7 +685,7 @@ namespace VialPeru.Plugin.UI
             menos.BackColor = mas.BackColor = Barra;
             var t = new TextBox { Text = v.ToString("0.##", Inv), Width = 64, TextAlign = HorizontalAlignment.Center, BackColor = Barra, ForeColor = Texto, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(2, 3, 2, 0) };
             void Fijar(double n) { v = Math.Round(n, 3); t.Text = v.ToString("0.##", Inv); alCambiar(v); }
-            menos.Click += (s, e) => Fijar(unidad == "°" ? v - paso : Math.Max(paso, v - paso));
+            menos.Click += (s, e) => Fijar(unidad == "°" ? v - paso : Math.Max(minimo ?? paso, v - paso));
             mas.Click += (s, e) => Fijar(v + paso);
             t.Leave += (s, e) => { if (double.TryParse(t.Text.Replace(',', '.'), NumberStyles.Float, Inv, out var n)) Fijar(n); else t.Text = v.ToString("0.##", Inv); };
             t.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; menos.Focus(); } };

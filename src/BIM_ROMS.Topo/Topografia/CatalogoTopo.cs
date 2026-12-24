@@ -61,6 +61,8 @@ namespace VialPeru.Plugin.Topo
                     "Crea el layout con papel ISO (DWG To PDF), el marco con membrete y la ventana a escala, bloqueada."),
                 new ComandoTopo("LAMINAAUTO", "Láminas automáticas por lote", "Láminas\nauto",
                     "Seleccione uno o varios predios (o toda una capa) y genera una lámina por predio con las opciones del plano perimétrico: formato y escala automáticos, giro de mejor ajuste, grilla, norte, cuadro técnico, ubicación (viewport o mapa del Perú con ubigeo) y membrete."),
+                new ComandoTopo("LAMINAVIAL", "Láminas de carretera a lo largo del eje", "Láminas\nvía",
+                    "Seleccione el eje (polilínea o alineamiento de Civil 3D) y crea las láminas de planta a lo largo de la vía: viewport girado por tramo, progresivas, líneas de corte, grilla, norte, escala gráfica, plano clave o mapa del Perú y membrete con el distrito de cada tramo."),
                 new ComandoTopo("PLANOPERIMETRICO", "Plano Perimétrico A3-A2-A1", "Plano\nperimétrico",
                     "Ventana para el plano perimétrico y de ubicación: vértices, marcadores, cotas, ángulos y hatch del predio; layout A3/A2/A1 con viewports girables, grilla de coordenadas, norte, cuadro de datos técnicos (3 formatos), membrete editable, centroide y leyenda.")),
             new GrupoTopo(3, "GNSS, Google Earth y Memorias Word",

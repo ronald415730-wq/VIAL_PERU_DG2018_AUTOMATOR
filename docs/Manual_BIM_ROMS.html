@@ -228,6 +228,16 @@ footer{color:#64748b;font-size:13px;text-align:center;margin-top:30px}
 </ol>
 <p><b>Rótulo del lote:</b> el TEXT o MTEXT más alto dentro del polígono se usa como <code>{LOTE}</code>. Ejemplo: texto del predio <code>LOTE {LOTE}</code> o plano <code>PLANO PERIMÉTRICO – {LOTE}</code>.</p>
 <p><b>Mapa del Perú:</b> dibuja la provincia con sus distritos, resalta el distrito del predio, marca el predio con un punto rojo y pone un recuadro del departamento. Los límites (departamentos, provincias y distritos con ubigeo INEI) van dentro del programa y se ubican con la zona UTM de <code>BR_TOPO</code> (18 sur por defecto).</p>
+<h3 id="topo-7">4.7 Láminas de carretera (LAMINAVIAL)</h3>
+<p>Para carreteras, caminos y canales: <code>LAMINAVIAL</code> (también en la ventana del plano, sección <b>Carretera</b>, y en la pestaña 8 de BIM_ROMS_CARRETERAS).</p>
+<ol>
+<li>Seleccione el eje: polilínea, línea, arco, spline o <b>alineamiento de Civil 3D</b> (usa su progresiva inicial).</li>
+<li>En la línea de comandos puede cambiar <b>Formato</b> (A3, A2, A1), <b>Escala</b> (1/1000 por defecto), <b>Pk</b> (progresiva inicial), <b>Lamina</b> (primera lámina, PP-01) e <b>Invertir</b> el sentido. Enter genera.</li>
+<li>El eje se divide en tramos de longitud parecida que entran en la hoja. Cada lámina tiene el viewport a todo el ancho, girado para que la vía avance de izquierda a derecha; grilla de coordenadas y norte girados; banda inferior con <b>plano clave</b> (toda la vía con el tramo resaltado) o mapa del Perú, título, tramo KM a KM, escala gráfica y membrete con la región, provincia, distrito y ubigeo del tramo.</li>
+<li>En el modelo se dibujan las <b>progresivas</b> (marca cada 20 m y texto cada 100 m, legibles en cada lámina), el inicio y el fin, y las <b>líneas de corte</b> con «VER LÁMINA PP-02».</li>
+</ol>
+<p>Ejemplo: un eje de 2.27 km a 1/1000 en A3 da 7 láminas de unos 326 m cada una.</p>
+<div class="nota">Repetir LAMINAVIAL con el mismo eje reemplaza las láminas y las anotaciones anteriores.</div>
 <div class="nota">Los límites políticos están simplificados: sirven para el plano de ubicación, no para deslindes. Revise siempre región, provincia, distrito y ubigeo en el membrete.</div>
 <div class="nota">Las opciones se guardan en <code>%APPDATA%\BIM_ROMS\plano_perimetrico.xml</code> y se recuerdan para el siguiente plano. Las capas usadas empiezan con <code>BR-PLANO-</code>; el viewport va en una capa que no se imprime.</div>
 </section>

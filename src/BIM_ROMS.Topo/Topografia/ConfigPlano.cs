@@ -46,6 +46,21 @@ namespace VialPeru.Plugin.Topo
         public bool UsarRotuloLote { get; set; } = true;
         public int EscalaPerimetrico { get; set; } = 200;
         public int EscalaUbicacion { get; set; } = 1500;
+
+        // ---------------- Láminas de carretera (LAMINAVIAL) ----------------
+        public string VialFormato { get; set; } = "A3";
+        public int VialEscala { get; set; } = 1000;
+        /// <summary>Primera lámina; las siguientes siguen el correlativo (PP-01, PP-02…).</summary>
+        public string VialLamina { get; set; } = "PP-01";
+        /// <summary>Texto del campo PLANO. Admite {PK0}, {PK1} y {LAMINA}.</summary>
+        public string VialPlano { get; set; } = "PLANTA DEL EJE KM {PK0} AL KM {PK1}";
+        /// <summary>Progresiva inicial (m) para polilíneas; los alineamientos de Civil 3D usan la suya.</summary>
+        public double VialPkInicial { get; set; }
+        public double VialPasoMarca { get; set; } = 20;
+        public double VialPasoEtiqueta { get; set; } = 100;
+        public double VialTamTexto { get; set; } = 2.5;
+        public bool VialLineasCorte { get; set; } = true;
+        public short VialColorProgresivas { get; set; } = 7;
         public bool AjustarAlPoligono { get; set; } = true;
         public bool TextosSegunEscala { get; set; } = true;
         public short ColorPrincipal { get; set; } = 5;     // azul del membrete y cuadros

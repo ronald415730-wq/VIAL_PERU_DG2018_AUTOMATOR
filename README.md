@@ -109,6 +109,7 @@ Carga manual sin instalador: `NETLOAD` → `BIM_ROMS_Topo.dll` (AutoCAD) o `BIM_
 | `TOPOPOLIG`, `TRAZAPOL`, `POLIG`, `ACOTACURVA`, `BOWDITCH`, `REPLANTEO`, `GRILLAUTM`, `NORTESC`, `LEYENDA`, `MEMBRETE`, `AUTOLAYOUT`, `IMPORTCSV`, `EXPORTGNSS`, `EXPORTKML`, `MEMORIAWORD` | BIM_ROMS_UTILIDADES (AutoCAD y Civil 3D) |
 | `BIM_ROMS_UTILIDADES`, `BR_TOPO`, `BR_TOPO_CINTA` | Ventana de BIM_ROMS_UTILIDADES; recrear su cinta y menú |
 | `PLANOPERIMETRICO` (`BR_PLANOPER`) | Plano perimétrico y de ubicación A3-A2-A1 (ver abajo) |
+| `LAMINAVIAL` (`BR_LAMVIAL`) | Láminas de carretera: seleccione el eje (polilínea o alineamiento) y crea las láminas de planta a lo largo de la vía |
 | `LAMINAAUTO` (`BR_LAMINAS`) | Láminas automáticas: seleccione uno o varios predios (o una capa) y genera una lámina por predio |
 
 La cinta, el menú y los comandos salen de una sola lista: `Core/CatalogoAcciones.cs`, con 67 acciones.
@@ -139,6 +140,7 @@ Cada acción pulsa el botón del formulario, con los datos y opciones de esa pes
 - **Mapa de ubicación del Perú**: provincia con distritos, distrito resaltado y recuadro del departamento; región, provincia, distrito y **ubigeo** automáticos en el membrete. Límites INEI simplificados (fuente: proyecto público `juaneladio/peru-geojson`, sin licencia declarada): sirven para ubicación, no para deslindes.
 - Rótulo del lote: el texto dentro del polígono se usa como `{LOTE}` en el membrete y en el texto del predio; también `{AREA}`, `{PERIMETRO}` y `{LAMINA}`.
 - Cotas y ángulos ocultos en el viewport de ubicación.
+- **Láminas de carretera** (`LAMINAVIAL`): eje de polilínea o alineamiento de Civil 3D → láminas PP-01, PP-02… con viewport girado por tramo, progresivas, líneas de corte, plano clave, grilla, norte, escala gráfica y membrete con el distrito de cada tramo. También desde la pestaña 8 de BIM_ROMS_CARRETERAS.
 
 ## Novedades v1.6
 
