@@ -1,4 +1,5 @@
 @echo off
-title Instalador BIM_ROMS_C3D
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Instalar.ps1"
+chcp 65001 >nul
+title BIM_ROMS_C3D - Instalar
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Gestor_BIM_ROMS_C3D.ps1" -Accion Instalar
 pause

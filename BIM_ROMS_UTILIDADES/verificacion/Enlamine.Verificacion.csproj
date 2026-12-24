@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Verificación de compilación del módulo Enlamine SIN el resto de SANEA (para CI / Linux).
+    Compila Core, Cad, Exports, UI y Comandos del Enlamine + stubs mínimos de App/Info de SANEA.
+      dotnet build verificacion/Enlamine.Verificacion.csproj -p:Civil3DVersion=2024|2025|2026|2027
+  -->
+  <Import Project="..\build\Versiones.props" />
+  <PropertyGroup>
+    <AssemblyName>BIM_ROMS_SANEA_Enlamine_Verificacion</AssemblyName>
+    <RootNamespace>BimRomsSanea</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputPath>bin\$(Configuration)\$(Civil3DVersion)\</OutputPath>
+    <BaseIntermediateOutputPath>obj\$(Civil3DVersion)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Core\Enlamine\*.cs;..\Cad\Enlamine\*.cs;..\Exports\*.cs;..\UI\Views\*.cs;..\UI\ViewModels\*.cs;..\Comandos\*.cs" />
+    <Compile Include="..\Independiente\PuenteLicenciaSanea.cs" />
+  </ItemGroup>
+</Project>

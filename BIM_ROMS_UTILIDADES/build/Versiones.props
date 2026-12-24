@@ -1,0 +1,84 @@
+<Project>
+  <!--
+    Versiones de AutoCAD / Civil 3D (una compilación por versión):
+      -p:Civil3DVersion=2024  →  net48           (AutoCAD/Civil 3D 2024)
+      -p:Civil3DVersion=2025  →  net8.0-windows  (2025)
+      -p:Civil3DVersion=2026  →  net8.0-windows  (2026)  ← por defecto
+      -p:Civil3DVersion=2027  →  net10.0-windows (2027: AutoCAD 2027 corre en .NET 10)
+    En Windows con AutoCAD instalado usa las DLL de C:\Program Files\Autodesk\AutoCAD <año>;
+    si no existen (o fuera de Windows) usa el paquete NuGet AutoCAD.NET solo como referencia.
+  -->
+  <PropertyGroup>
+    <Civil3DVersion Condition="'$(Civil3DVersion)' == ''">2026</Civil3DVersion>
+    <TargetFramework Condition="'$(Civil3DVersion)' == '2024'">net48</TargetFramework>
+    <TargetFramework Condition="'$(Civil3DVersion)' == '2025' Or '$(Civil3DVersion)' == '2026'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(Civil3DVersion)' == '2027'">net10.0-windows</TargetFramework>
+    <EsNetFramework Condition="'$(Civil3DVersion)' == '2024'">true</EsNetFramework>
+    <EsNetFramework Condition="'$(EsNetFramework)' == ''">false</EsNetFramework>
+    <DesktopRef Condition="'$(Civil3DVersion)' == '2027'">10.0.0</DesktopRef>
+    <DesktopRef Condition="'$(DesktopRef)' == ''">8.0.11</DesktopRef>
+    <DesktopTfm Condition="'$(Civil3DVersion)' == '2027'">net10.0</DesktopTfm>
+    <DesktopTfm Condition="'$(DesktopTfm)' == ''">net8.0</DesktopTfm>
+    <DefineConstants Condition="'$(EsNetFramework)' == 'true'">$(DefineConstants);NETFX</DefineConstants>
+    <DefineConstants>$(DefineConstants);C3D$(Civil3DVersion)</DefineConstants>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <NoWarn>$(NoWarn);CA1416;NU1701;MSB3277;CS0618</NoWarn>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD $(Civil3DVersion)</AcadDir>
+    <UsarAcadLocal Condition="'$(OS)' == 'Windows_NT' And Exists('$(AcadDir)\acdbmgd.dll')">true</UsarAcadLocal>
+    <UsarAcadLocal Condition="'$(UsarAcadLocal)' == ''">false</UsarAcadLocal>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2024'"><AcadNet>24.3.0</AcadNet></PropertyGroup>
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2025'"><AcadNet>25.0.1</AcadNet></PropertyGroup>
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2026'"><AcadNet>25.1.0</AcadNet></PropertyGroup>
+  <PropertyGroup Condition="'$(Civil3DVersion)' == '2027'"><AcadNet>26.0.0</AcadNet></PropertyGroup>
+
+  <!-- AutoCAD: DLL locales (Windows con AutoCAD) o NuGet (CI / Linux) -->
+  <ItemGroup Condition="'$(UsarAcadLocal)' == 'true'">
+    <Reference Include="accoremgd"><HintPath>$(AcadDir)\accoremgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acdbmgd"><HintPath>$(AcadDir)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acmgd"><HintPath>$(AcadDir)\acmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AdWindows"><HintPath>$(AcadDir)\AdWindows.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(UsarAcadLocal)' != 'true'">
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadNet)" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- .NET 8 / 10 en Windows: WinForms y WPF del SDK de escritorio -->
+  <PropertyGroup Condition="'$(EsNetFramework)' != 'true' And '$(OS)' == 'Windows_NT'">
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <!-- .NET 8 / 10 fuera de Windows (verificación en Linux/CI) -->
+  <ItemGroup Condition="'$(EsNetFramework)' != 'true' And '$(OS)' != 'Windows_NT'">
+    <PackageDownload Include="Microsoft.WindowsDesktop.App.Ref" Version="[$(DesktopRef)]" />
+    <Reference Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.ref/$(DesktopRef)/ref/$(DesktopTfm)/*.dll" Private="false" />
+  </ItemGroup>
+  <!-- .NET Framework 4.8 (2024) -->
+  <ItemGroup Condition="'$(EsNetFramework)' == 'true'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.IO.Compression" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Compat\Polyfills.cs" Link="Compat\Polyfills.cs" />
+  </ItemGroup>
+
+  <!-- Archivos del módulo Enlamine (comunes al proyecto completo y a la verificación) -->
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\Recursos\peru_limites.txt.gz" LogicalName="BimRomsSanea.Enlamine.peru_limites.txt.gz" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\UI\Views\EnlamineMembretesWindow.xaml" LogicalName="BimRomsSanea.Enlamine.EnlamineMembretesWindow.xaml" />
+  </ItemGroup>
+</Project>

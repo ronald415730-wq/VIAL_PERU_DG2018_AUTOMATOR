@@ -1,0 +1,187 @@
+<!--
+  BIM_ROMS_UTILIDADES · Enlamine automático (ventana con vista previa en vivo)
+  Se carga en tiempo de ejecución (XamlReader) desde el recurso incrustado: no requiere compilación de marcado.
+  Tema oscuro con controles de entrada CLAROS: los ComboBox/TextBox usan texto oscuro sobre fondo blanco
+  (corrige el problema de "texto blanco sobre fondo blanco" en los desplegables).
+-->
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="#111827">
+  <Grid.Resources>
+    <SolidColorBrush x:Key="Acento" Color="#22D3EE"/>
+    <SolidColorBrush x:Key="Ambar" Color="#F59E0B"/>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#E5E7EB"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,3,8,3"/></Style>
+    <Style TargetType="Label"><Setter Property="Foreground" Value="#E5E7EB"/></Style>
+    <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#E5E7EB"/><Setter Property="Margin" Value="0,4"/></Style>
+    <Style TargetType="RadioButton"><Setter Property="Foreground" Value="#E5E7EB"/><Setter Property="Margin" Value="0,4,12,4"/></Style>
+    <Style TargetType="TextBox"><Setter Property="Foreground" Value="#111827"/><Setter Property="Background" Value="#F9FAFB"/><Setter Property="Padding" Value="4,2"/><Setter Property="Margin" Value="0,3"/></Style>
+    <Style TargetType="ComboBox"><Setter Property="Foreground" Value="#111827"/><Setter Property="Background" Value="#F9FAFB"/><Setter Property="Margin" Value="0,3"/><Setter Property="Padding" Value="6,3"/></Style>
+    <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#111827"/><Setter Property="Background" Value="#FFFFFF"/></Style>
+    <Style TargetType="ListBox"><Setter Property="Background" Value="#1F2937"/><Setter Property="Foreground" Value="#E5E7EB"/><Setter Property="BorderBrush" Value="#374151"/></Style>
+    <Style TargetType="Button"><Setter Property="Foreground" Value="#F9FAFB"/><Setter Property="Background" Value="#374151"/><Setter Property="BorderBrush" Value="#4B5563"/><Setter Property="Padding" Value="12,6"/><Setter Property="Margin" Value="4"/></Style>
+    <Style TargetType="GroupBox"><Setter Property="Foreground" Value="#F59E0B"/><Setter Property="BorderBrush" Value="#4B5563"/><Setter Property="Margin" Value="0,4"/><Setter Property="Padding" Value="8"/></Style>
+    <Style TargetType="TabItem"><Setter Property="Padding" Value="10,5"/></Style>
+  </Grid.Resources>
+  <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+
+  <!-- Cabecera -->
+  <Border Grid.Row="0" Background="#0F2A44" Padding="14,10">
+    <StackPanel>
+      <TextBlock Text="BIM_ROMS_UTILIDADES · Enlamine automático, membretes, nortes, ubicación y textos" FontSize="18" FontWeight="Bold" Foreground="White"/>
+      <TextBlock x:Name="txtSub" Text="Seleccione las poligonales, elija los diseños y vea en vivo cómo quedará la lámina" Foreground="#93C5FD"/>
+    </StackPanel>
+  </Border>
+
+  <Grid Grid.Row="1" Margin="10">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="560"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <TabControl x:Name="tabs" Grid.Column="0" Background="#1F2937" BorderBrush="#374151">
+
+      <TabItem Header="1 · Poligonales">
+        <DockPanel Margin="8">
+          <StackPanel DockPanel.Dock="Top">
+            <WrapPanel>
+              <Button x:Name="btnSeleccionar" Content="Seleccionar poligonales en el dibujo…" Background="#2563EB"/>
+              <Button x:Name="btnPorCapas" Content="Tomar todas las de las capas"/>
+            </WrapPanel>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <TextBlock Text="Capas (coma)"/><TextBox x:Name="txtCapas" Grid.Column="1"/></Grid>
+            <WrapPanel>
+              <RadioButton x:Name="rbUna" Content="Todas en una lámina" IsChecked="True"/>
+              <RadioButton x:Name="rbLote" Content="Una lámina por lote (masivo)"/>
+            </WrapPanel>
+            <WrapPanel>
+              <Button x:Name="btnMarcarTodos" Content="Marcar todos"/><Button x:Name="btnDesmarcar" Content="Desmarcar"/>
+              <Button x:Name="btnResaltar" Content="Resaltar marcados en el dibujo"/>
+            </WrapPanel>
+            <TextBlock x:Name="txtResumenLotes" Foreground="#FCD34D" TextWrapping="Wrap"/>
+          </StackPanel>
+          <ListBox x:Name="lstLotes" MinHeight="200"/>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="2 · Membrete">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
+          <TextBlock Text="12 estilos de membrete (clic para elegir):" Foreground="#F59E0B"/>
+          <ListBox x:Name="galMembretes" Height="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <Grid Margin="0,6,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <TextBlock Text="Formato ISO"/><ComboBox x:Name="cmbFormato" Grid.Column="1"/>
+            <TextBlock Grid.Row="1" Text="Orientación"/><ComboBox x:Name="cmbOrient" Grid.Row="1" Grid.Column="1"/>
+            <TextBlock Grid.Row="2" Text="Escala 1/E"/><ComboBox x:Name="cmbEscala" Grid.Row="2" Grid.Column="1"/>
+            <TextBlock Grid.Row="3" Text="Margen (%)"/><DockPanel Grid.Row="3" Grid.Column="1"><TextBlock x:Name="txtMargen" DockPanel.Dock="Right" Width="44"/><Slider x:Name="sldMargen" Minimum="5" Maximum="25" Value="12" TickFrequency="1" IsSnapToTickEnabled="True"/></DockPanel>
+            <CheckBox x:Name="chkGirar" Grid.Row="4" Grid.ColumnSpan="2" Content="Girar la vista al mejor ajuste (rectángulo orientado)" IsChecked="True"/>
+          </Grid>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="3 · Norte">
+        <StackPanel Margin="8">
+          <TextBlock Text="12 nortes (giran solos con la ventana gráfica):" Foreground="#F59E0B"/>
+          <ListBox x:Name="galNortes" Height="330" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <TextBlock TextWrapping="Wrap" Text="Si gira la vista después (comando _MVIEW, propiedades o DVIEW), el norte se actualiza al terminar el comando. También: ROMS_NORTE_SINCRONIZAR."/>
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="4 · Ubicación">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
+          <TextBlock Text="12 planos de ubicación (mapa del Perú vectorial):" Foreground="#F59E0B"/>
+          <ListBox x:Name="galUbicacion" Height="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <Grid Margin="0,6,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <TextBlock Text="Zona UTM / Datum"/><ComboBox x:Name="cmbZona" Grid.Column="1"/>
+            <TextBlock Grid.Row="1" Text="Departamento"/><ComboBox x:Name="cmbDep" Grid.Row="1" Grid.Column="1" IsEditable="True"/>
+            <TextBlock Grid.Row="2" Text="Provincia"/><ComboBox x:Name="cmbProv" Grid.Row="2" Grid.Column="1" IsEditable="True"/>
+            <TextBlock Grid.Row="3" Text="Distrito"/><ComboBox x:Name="cmbDist" Grid.Row="3" Grid.Column="1" IsEditable="True"/>
+            <CheckBox x:Name="chkVpSec" Grid.Row="4" Content="Ventana secundaria del entorno"/>
+            <ComboBox x:Name="cmbEscSec" Grid.Row="4" Grid.Column="1"/>
+            <TextBlock x:Name="txtAutoUbic" Grid.Row="5" Grid.ColumnSpan="2" Foreground="#86EFAC" TextWrapping="Wrap"/>
+          </Grid>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="5 · Textos y colores">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
+          <TextBlock Text="12 diseños de cómo quedará el lote (aplica colores, transparencia y textos):" Foreground="#F59E0B"/>
+          <ListBox x:Name="galDisenos" Height="250" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <GroupBox Header="Colores (índice ACI) y transparencia">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock Text="Números (lote / vértice)"/><Border x:Name="swNum" Grid.Column="1" Width="28" Height="20" BorderBrush="White" BorderThickness="1"/><Button x:Name="btnColNum" Grid.Column="2" Content="Elegir color…" HorizontalAlignment="Left"/>
+              <TextBlock Grid.Row="1" Text="Letras / longitudes"/><Border x:Name="swTxt" Grid.Row="1" Grid.Column="1" Width="28" Height="20" BorderBrush="White" BorderThickness="1"/><Button x:Name="btnColTxt" Grid.Row="1" Grid.Column="2" Content="Elegir color…" HorizontalAlignment="Left"/>
+              <TextBlock Grid.Row="2" Text="Fondo / máscara"/><Border x:Name="swMas" Grid.Row="2" Grid.Column="1" Width="28" Height="20" BorderBrush="White" BorderThickness="1"/><Button x:Name="btnColMas" Grid.Row="2" Grid.Column="2" Content="Elegir color…" HorizontalAlignment="Left"/>
+              <TextBlock Grid.Row="3" Text="Relleno del lote"/><Border x:Name="swRel" Grid.Row="3" Grid.Column="1" Width="28" Height="20" BorderBrush="White" BorderThickness="1"/><Button x:Name="btnColRel" Grid.Row="3" Grid.Column="2" Content="Elegir color…" HorizontalAlignment="Left"/>
+              <TextBlock Grid.Row="4" Text="Transparencia relleno (%)"/><TextBlock x:Name="txtTransp" Grid.Row="4" Grid.Column="1"/><Slider x:Name="sldTransp" Grid.Row="4" Grid.Column="2" Minimum="0" Maximum="90" Value="70" TickFrequency="5" IsSnapToTickEnabled="True"/>
+              <CheckBox x:Name="chkRelleno" Grid.Row="5" Grid.ColumnSpan="3" Content="Rellenar el lote (sombreado sólido con transparencia)" IsChecked="True"/>
+            </Grid>
+          </GroupBox>
+          <GroupBox Header="12 estilos de texto (marque los que se aplican)">
+            <StackPanel x:Name="pnlTextos"/>
+          </GroupBox>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="6 · Grilla UTM">
+        <StackPanel Margin="8">
+          <CheckBox x:Name="chkGrilla" Content="Dibujar grilla UTM en la ventana (grosor 0.13 mm)" IsChecked="True"/>
+          <WrapPanel><RadioButton x:Name="rbCruces" Content="Cruces" IsChecked="True"/><RadioButton x:Name="rbLineas" Content="Líneas completas"/></WrapPanel>
+          <WrapPanel><RadioButton x:Name="rbExternas" Content="Etiquetas externas" IsChecked="True"/><RadioButton x:Name="rbInternas" Content="Etiquetas internas"/></WrapPanel>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Text="Espaciamiento (m, 0 = automático)"/><TextBox x:Name="txtEsp" Grid.Column="1" Text="0"/></Grid>
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="7 · Proyecto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <Grid x:Name="grdProyecto" Margin="8"><Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition/></Grid.ColumnDefinitions></Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="8 · Salida">
+        <StackPanel Margin="8">
+          <CheckBox x:Name="chkPdf" Content="Exportar a PDF en C:\BIM_ROMS_UTILIDADES\Planos_PDF\"/>
+          <CheckBox x:Name="chkExcel" Content="Exportar control de láminas a Excel (sincronización bidireccional)"/>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <TextBlock Text="Prefijo de layout"/><TextBox x:Name="txtPrefLay" Grid.Column="1"/>
+            <TextBlock Grid.Row="1" Text="Prefijo de lote"/><TextBox x:Name="txtPrefLote" Grid.Row="1" Grid.Column="1"/>
+          </Grid>
+          <WrapPanel>
+            <Button x:Name="btnPdfAhora" Content="Exportar PDF de láminas existentes"/>
+            <Button x:Name="btnExcelExp" Content="Excel ⇢ exportar"/><Button x:Name="btnExcelImp" Content="Excel ⇠ importar"/>
+            <Button x:Name="btnSincNortes" Content="Sincronizar nortes"/>
+          </WrapPanel>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+
+    <!-- Vista previa en vivo -->
+    <DockPanel Grid.Column="1" Margin="10,0,0,0">
+      <TextBlock DockPanel.Dock="Top" Text="Vista previa en tiempo real de la lámina" Foreground="#F59E0B" FontWeight="Bold"/>
+      <TextBlock x:Name="txtInfoPrev" DockPanel.Dock="Bottom" TextWrapping="Wrap" Foreground="#9CA3AF"/>
+      <Border BorderBrush="#374151" BorderThickness="1" Background="#0B1220">
+        <Viewbox Stretch="Uniform" Margin="8"><Canvas x:Name="cnvPrevia" Width="1189" Height="841"/></Viewbox>
+      </Border>
+    </DockPanel>
+  </Grid>
+
+  <!-- Botonera -->
+  <WrapPanel Grid.Row="2" HorizontalAlignment="Right" Margin="10,0,10,6">
+    <Button x:Name="btnGuardarCfg" Content="Guardar configuración"/>
+    <Button x:Name="btnRestablecer" Content="Restablecer"/>
+    <Button x:Name="btnEnlaminar" Content="ENLAMINAR" Background="#16A34A" FontWeight="Bold"/>
+    <Button x:Name="btnCerrar" Content="Cerrar"/>
+  </WrapPanel>
+  <Border Grid.Row="3" Background="#0B1220" Padding="10,4">
+    <TextBlock x:Name="txtPie" Foreground="#9CA3AF" FontSize="11"/>
+  </Border>
+</Grid>

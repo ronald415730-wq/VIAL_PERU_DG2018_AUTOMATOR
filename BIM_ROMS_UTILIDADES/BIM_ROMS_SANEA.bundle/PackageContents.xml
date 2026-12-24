@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BIM_ROMS_SANEA · Enlamine automático · Ing. Ronald Octavio Muro Sandoval · CIP 292149 · BIM_ROMS | HMX Ingeniería & Capacitación -->
+<!-- Si compila en modo INTEGRADO (todo SANEA en una DLL), cambie ModuleName a ./Contents/<año>/BIM_ROMS_SANEA.dll -->
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="BIM_ROMS_SANEA"
+  AppVersion="2026.12.24" Description="BIM_ROMS_SANEA: enlamine automático, membretes, nortes, ubicación, grilla UTM, PDF y Excel"
+  Author="Ing. Ronald Octavio Muro Sandoval - CIP 292149" Icon="" HelpFile="./Contents/docs/ENLAMINE_LEEME.md"
+  ProductCode="{6B1E5C2A-4F27-4E7B-9C0D-1A2B3C4D5E61}" UpgradeCode="{6B1E5C2A-4F27-4E7B-9C0D-1A2B3C4D5E62}">
+  <CompanyDetails Name="BIM_ROMS | HMX Ingeniería &amp; Capacitación" Phone="906490045" Url="" Email="ronald415730@gmail.com" />
+  <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R26.9" />
+  <Components>
+    <ComponentEntry AppName="BIM_ROMS_SANEA_2024" Version="2026.12.24" ModuleName="./Contents/2024/BIM_ROMS_SANEA_Enlamine.dll" AppDescription="BIM_ROMS_SANEA Enlamine para 2024" LoadOnAutoCADStartup="True">
+      <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
+      <Commands GroupName="BIM_ROMS">
+        <Command Global="ROMS_ENLAMINAR_AUTO" Local="ROMS_ENLAMINAR_AUTO" />
+        <Command Global="-ROMS_ENLAMINAR_AUTO" Local="-ROMS_ENLAMINAR_AUTO" />
+        <Command Global="ROMS_MEMBRETE_12" Local="ROMS_MEMBRETE_12" />
+        <Command Global="ROMS_NORTE_12" Local="ROMS_NORTE_12" />
+        <Command Global="ROMS_UBICACION_12" Local="ROMS_UBICACION_12" />
+        <Command Global="ROMS_TEXTOS_12" Local="ROMS_TEXTOS_12" />
+        <Command Global="ROMS_GRILLA_UTM_VP" Local="ROMS_GRILLA_UTM_VP" />
+        <Command Global="ROMS_ENLAMINE_PROYECTO" Local="ROMS_ENLAMINE_PROYECTO" />
+        <Command Global="ROMS_NORTE_SINCRONIZAR" Local="ROMS_NORTE_SINCRONIZAR" />
+        <Command Global="ROMS_EXPORTAR_PDF" Local="ROMS_EXPORTAR_PDF" />
+        <Command Global="-ROMS_EXPORTAR_PDF" Local="-ROMS_EXPORTAR_PDF" />
+        <Command Global="ROMS_ENLAMINE_EXCEL" Local="ROMS_ENLAMINE_EXCEL" />
+        <Command Global="ROMS_ENLAMINE_DESDE_EXCEL" Local="ROMS_ENLAMINE_DESDE_EXCEL" />
+      </Commands>
+    </ComponentEntry>
+    <ComponentEntry AppName="BIM_ROMS_SANEA_2025" Version="2026.12.24" ModuleName="./Contents/2025/BIM_ROMS_SANEA_Enlamine.dll" AppDescription="BIM_ROMS_SANEA Enlamine para 2025" LoadOnAutoCADStartup="True">
+      <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" SeriesMax="R25.0" />
+      <Commands GroupName="BIM_ROMS">
+        <Command Global="ROMS_ENLAMINAR_AUTO" Local="ROMS_ENLAMINAR_AUTO" />
+        <Command Global="-ROMS_ENLAMINAR_AUTO" Local="-ROMS_ENLAMINAR_AUTO" />
+        <Command Global="ROMS_MEMBRETE_12" Local="ROMS_MEMBRETE_12" />
+        <Command Global="ROMS_NORTE_12" Local="ROMS_NORTE_12" />
+        <Command Global="ROMS_UBICACION_12" Local="ROMS_UBICACION_12" />
+        <Command Global="ROMS_TEXTOS_12" Local="ROMS_TEXTOS_12" />
+        <Command Global="ROMS_GRILLA_UTM_VP" Local="ROMS_GRILLA_UTM_VP" />
+        <Command Global="ROMS_ENLAMINE_PROYECTO" Local="ROMS_ENLAMINE_PROYECTO" />
+        <Command Global="ROMS_NORTE_SINCRONIZAR" Local="ROMS_NORTE_SINCRONIZAR" />
+        <Command Global="ROMS_EXPORTAR_PDF" Local="ROMS_EXPORTAR_PDF" />
+        <Command Global="-ROMS_EXPORTAR_PDF" Local="-ROMS_EXPORTAR_PDF" />
+        <Command Global="ROMS_ENLAMINE_EXCEL" Local="ROMS_ENLAMINE_EXCEL" />
+        <Command Global="ROMS_ENLAMINE_DESDE_EXCEL" Local="ROMS_ENLAMINE_DESDE_EXCEL" />
+      </Commands>
+    </ComponentEntry>
+    <ComponentEntry AppName="BIM_ROMS_SANEA_2026" Version="2026.12.24" ModuleName="./Contents/2026/BIM_ROMS_SANEA_Enlamine.dll" AppDescription="BIM_ROMS_SANEA Enlamine para 2026" LoadOnAutoCADStartup="True">
+      <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.1" SeriesMax="R25.1" />
+      <Commands GroupName="BIM_ROMS">
+        <Command Global="ROMS_ENLAMINAR_AUTO" Local="ROMS_ENLAMINAR_AUTO" />
+        <Command Global="-ROMS_ENLAMINAR_AUTO" Local="-ROMS_ENLAMINAR_AUTO" />
+        <Command Global="ROMS_MEMBRETE_12" Local="ROMS_MEMBRETE_12" />
+        <Command Global="ROMS_NORTE_12" Local="ROMS_NORTE_12" />
+        <Command Global="ROMS_UBICACION_12" Local="ROMS_UBICACION_12" />
+        <Command Global="ROMS_TEXTOS_12" Local="ROMS_TEXTOS_12" />
+        <Command Global="ROMS_GRILLA_UTM_VP" Local="ROMS_GRILLA_UTM_VP" />
+        <Command Global="ROMS_ENLAMINE_PROYECTO" Local="ROMS_ENLAMINE_PROYECTO" />
+        <Command Global="ROMS_NORTE_SINCRONIZAR" Local="ROMS_NORTE_SINCRONIZAR" />
+        <Command Global="ROMS_EXPORTAR_PDF" Local="ROMS_EXPORTAR_PDF" />
+        <Command Global="-ROMS_EXPORTAR_PDF" Local="-ROMS_EXPORTAR_PDF" />
+        <Command Global="ROMS_ENLAMINE_EXCEL" Local="ROMS_ENLAMINE_EXCEL" />
+        <Command Global="ROMS_ENLAMINE_DESDE_EXCEL" Local="ROMS_ENLAMINE_DESDE_EXCEL" />
+      </Commands>
+    </ComponentEntry>
+    <ComponentEntry AppName="BIM_ROMS_SANEA_2027" Version="2026.12.24" ModuleName="./Contents/2027/BIM_ROMS_SANEA_Enlamine.dll" AppDescription="BIM_ROMS_SANEA Enlamine para 2027" LoadOnAutoCADStartup="True">
+      <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.9" />
+      <Commands GroupName="BIM_ROMS">
+        <Command Global="ROMS_ENLAMINAR_AUTO" Local="ROMS_ENLAMINAR_AUTO" />
+        <Command Global="-ROMS_ENLAMINAR_AUTO" Local="-ROMS_ENLAMINAR_AUTO" />
+        <Command Global="ROMS_MEMBRETE_12" Local="ROMS_MEMBRETE_12" />
+        <Command Global="ROMS_NORTE_12" Local="ROMS_NORTE_12" />
+        <Command Global="ROMS_UBICACION_12" Local="ROMS_UBICACION_12" />
+        <Command Global="ROMS_TEXTOS_12" Local="ROMS_TEXTOS_12" />
+        <Command Global="ROMS_GRILLA_UTM_VP" Local="ROMS_GRILLA_UTM_VP" />
+        <Command Global="ROMS_ENLAMINE_PROYECTO" Local="ROMS_ENLAMINE_PROYECTO" />
+        <Command Global="ROMS_NORTE_SINCRONIZAR" Local="ROMS_NORTE_SINCRONIZAR" />
+        <Command Global="ROMS_EXPORTAR_PDF" Local="ROMS_EXPORTAR_PDF" />
+        <Command Global="-ROMS_EXPORTAR_PDF" Local="-ROMS_EXPORTAR_PDF" />
+        <Command Global="ROMS_ENLAMINE_EXCEL" Local="ROMS_ENLAMINE_EXCEL" />
+        <Command Global="ROMS_ENLAMINE_DESDE_EXCEL" Local="ROMS_ENLAMINE_DESDE_EXCEL" />
+      </Commands>
+    </ComponentEntry>
+    <ComponentEntry AppName="BIM_ROMS_SANEA_Lisp" Version="2026.12.24" ModuleName="./Contents/Lisp/BIM_ROMS_SANEA_Cargador_2024_2027.lsp" AppDescription="Atajos LISP" LoadOnAutoCADStartup="True" />
+  </Components>
+</ApplicationPackage>

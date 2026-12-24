@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    BIM_ROMS_SANEA COMPLETO (C:\BIM_ROMS_UTILIDADES)
+    Ing. Ronald Octavio Muro Sandoval · CIP 292149 · BIM_ROMS | HMX Ingeniería & Capacitación
+
+      dotnet build BIM_ROMS_SANEA_COMPLETO.csproj -c Release -p:Platform=x64                       (2026, por defecto)
+      dotnet build BIM_ROMS_SANEA_COMPLETO.csproj -c Release -p:Platform=x64 -p:Civil3DVersion=2024 (net48)
+      dotnet build BIM_ROMS_SANEA_COMPLETO.csproj -c Release -p:Platform=x64 -p:Civil3DVersion=2025 (net8.0-windows)
+      dotnet build BIM_ROMS_SANEA_COMPLETO.csproj -c Release -p:Platform=x64 -p:Civil3DVersion=2027 (net10.0-windows)
+
+    MODOS
+      · Integrado (por defecto si existe la carpeta Interfaz\ de SANEA junto a este archivo): compila
+        TODO SANEA + el módulo Enlamine en una sola DLL BIM_ROMS_SANEA.dll (licencia de SANEA, App.cs real).
+      · Independiente (no hay fuentes de SANEA, o -p:Independiente=true): compila solo el Enlamine como
+        BIM_ROMS_SANEA_Enlamine.dll, que usa la licencia de BIM_ROMS_SANEA ya cargada en AutoCAD.
+  -->
+  <Import Project="build\Versiones.props" />
+
+  <PropertyGroup>
+    <Independiente Condition="'$(Independiente)' == '' And !Exists('$(MSBuildThisFileDirectory)Interfaz')">true</Independiente>
+    <Independiente Condition="'$(Independiente)' == ''">false</Independiente>
+    <AssemblyName Condition="'$(Independiente)' == 'true'">BIM_ROMS_SANEA_Enlamine</AssemblyName>
+    <AssemblyName Condition="'$(Independiente)' != 'true'">BIM_ROMS_SANEA</AssemblyName>
+    <RootNamespace>BimRomsSanea</RootNamespace>
+    <Version>2026.12.24</Version>
+    <Company>BIM_ROMS | HMX Ingeniería &amp; Capacitación</Company>
+    <Authors>Ing. Ronald Octavio Muro Sandoval - CIP 292149</Authors>
+    <Product>BIM_ROMS_SANEA</Product>
+    <Copyright>© BIM_ROMS · Ing. Ronald Octavio Muro Sandoval · Chiclayo, Lambayeque, Perú</Copyright>
+    <OutputPath>bin\$(Configuration)\$(Civil3DVersion)\</OutputPath>
+    <BaseIntermediateOutputPath>obj\$(Civil3DVersion)\</BaseIntermediateOutputPath>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <!-- Nada de las carpetas de verificación, pruebas, salidas ni el bundle -->
+  <ItemGroup>
+    <Compile Remove="verificacion\**;pruebas\**;bin\**;obj\**;BIM_ROMS_SANEA.bundle\**;Instalador\**;docs\**;Compat\**" />
+    <None Remove="verificacion\**;pruebas\**;bin\**;obj\**" />
+    <EmbeddedResource Remove="verificacion\**;pruebas\**;bin\**;obj\**" />
+    <Page Remove="UI\Views\EnlamineMembretesWindow.xaml" />
+  </ItemGroup>
+
+  <!-- Independiente: solo el Enlamine + el puente de licencia -->
+  <ItemGroup Condition="'$(Independiente)' == 'true'">
+    <Compile Remove="**\*.cs" />
+    <Compile Include="Core\Enlamine\*.cs;Cad\Enlamine\*.cs;Exports\*.cs;UI\Views\*.cs;UI\ViewModels\*.cs;Comandos\*.cs;Independiente\*.cs" />
+  </ItemGroup>
+
+  <!-- Integrado: SANEA completo (sus .cs se toman por defecto) + recursos y referencias de SANEA -->
+  <ItemGroup Condition="'$(Independiente)' != 'true'">
+    <Compile Remove="Independiente\**" />
+    <Compile Include="..\Compartido\LicenciaCore.cs" Link="Compartido\LicenciaCore.cs" Condition="Exists('..\Compartido\LicenciaCore.cs')" />
+    <!--
+      ¡ATENCIÓN SEGURIDAD! El proyecto original de SANEA incrustaba la CLAVE PRIVADA de firma de licencias
+      (..\..\..\00_ADMIN_LICENCIAS\CLAVE_PRIVADA_BIM_ROMS.pem) dentro de la DLL que se entrega a clientes:
+      cualquiera podría extraerla con ILSpy y generar licencias. NO se incluye aquí. El plugin del cliente
+      solo necesita la CLAVE PÚBLICA; la privada debe quedarse en el generador interno.
+      Si su App.cs la carga, cámbielo para usar la pública (ver docs\INTEGRAR_EN_SANEA.md).
+    -->
+    <EmbeddedResource Include="..\..\..\00_ADMIN_LICENCIAS\CLAVE_PUBLICA_BIM_ROMS.pem" LogicalName="BimRomsSanea.CLAVE_PUBLICA_BIM_ROMS.pem" Condition="Exists('..\..\..\00_ADMIN_LICENCIAS\CLAVE_PUBLICA_BIM_ROMS.pem')" />
+  </ItemGroup>
+
+  <!-- Compatibilidad net48 (el archivo se protege con #if !NETCOREAPP) -->
+  <ItemGroup><Compile Include="Compat\Polyfills.cs" /></ItemGroup>
+
+  <!-- Civil 3D (solo si está instalado en Windows; SANEA usa su API en algunos comandos) -->
+  <ItemGroup Condition="'$(Independiente)' != 'true' And '$(UsarAcadLocal)' == 'true' And Exists('$(AcadDir)\C3D\AeccDbMgd.dll')">
+    <Reference Include="AecBaseMgd"><HintPath>$(AcadDir)\ACA\AecBaseMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AeccDbMgd"><HintPath>$(AcadDir)\C3D\AeccDbMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AeccPressurePipesMgd"><HintPath>$(AcadDir)\C3D\AeccPressurePipesMgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Copia de la DLL al bundle (Contents\<año>\) al compilar en Release -->
+  <Target Name="CopiarAlBundle" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <ArchivosBundle Include="$(OutputPath)*.dll" Exclude="$(OutputPath)acdbmgd.dll;$(OutputPath)acmgd.dll;$(OutputPath)accoremgd.dll;$(OutputPath)AdWindows.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ArchivosBundle)" DestinationFolder="BIM_ROMS_SANEA.bundle\Contents\$(Civil3DVersion)\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="AutoLISP\BIM_ROMS_SANEA_Cargador_2024_2027.lsp" DestinationFolder="BIM_ROMS_SANEA.bundle\Contents\Lisp\" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="BIM_ROMS_SANEA $(Civil3DVersion) → BIM_ROMS_SANEA.bundle\Contents\$(Civil3DVersion)\" />
+  </Target>
+</Project>
