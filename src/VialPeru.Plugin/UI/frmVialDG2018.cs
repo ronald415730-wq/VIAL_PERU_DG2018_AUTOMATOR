@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  frmVialDG2018 - Formulario principal (no modal) de BIM_ROMS_C3D (BIM_ROMS · Ing. Ronald Muro Sandoval)
 //  Construido en código (sin diseñador) para que compile igual en cualquier equipo.
 //  Cada botón ejecuta su acción dentro del contexto de comando de AutoCAD
@@ -7,6 +7,7 @@
 //  Pestañas:  0 Plantilla y estilos | 1 Puntos y superficie | 2 Alineamiento DG-2018
 //             3 Perfil y rasante    | 4 Ensamblaje y corredor | 5 Secciones | 6 Metrados
 //             7 Membretes BIM_ROMS  | 8 Layouts y página      | 9 Ploteo y PDF
+//             10 Topografía | 11 Canales | 12 Gaviones | 13 Diques | 14 Muros (frmVialDG2018.Obras.cs)
 // =====================================================================================
 using System;
 using System.Collections.Generic;
@@ -28,7 +29,7 @@ using TypedValue = Autodesk.AutoCAD.DatabaseServices.TypedValue;
 
 namespace VialPeru.Plugin.UI
 {
-    public sealed class frmVialDG2018 : Form
+    public sealed partial class frmVialDG2018 : Form
     {
         // ------------------------- estado compartido -------------------------
         private readonly ConfiguracionEstilos _estilos = new ConfiguracionEstilos();
@@ -423,6 +424,7 @@ namespace VialPeru.Plugin.UI
             ConstruirTabPagina();
             ConstruirTabPloteo();
             ConstruirTabTopografia();
+            ConstruirTabsObras();
             ConectarEventos();
             ConectarEventosPloteo();
             AplicarTema();
@@ -651,15 +653,7 @@ namespace VialPeru.Plugin.UI
         private void ConstruirTabCorredor()
         {
             var g = new Grilla4(tabPrincipal, "4 · Ensamblaje y corredor");
-            g.Seccion("Subensamblajes .pkt (Subassembly Composer)");
-            g.Par("Carpeta de .pkt", ConBoton(txtCarpetaPKT, btnExaminarPKT));
-            var botonesPkt = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true };
-            botonesPkt.Controls.AddRange(new Control[] { btnPktDer, btnPktIzq, btnPktQuitar, btnPktEspejo });
-            var pk = new FlowLayoutPanel { AutoSize = true };
-            pk.Controls.AddRange(new Control[] { Titulado("Disponibles", lstPKT), botonesPkt, Titulado("Derecha (eje → afuera)", lstPktDerecha), Titulado("Izquierda (eje → afuera)", lstPktIzquierda) });
-            g.Ancho(pk);
-            g.Par("Nombre del ensamblaje", txtNombreEnsamblaje);
-            g.Botones(btnArmarEnsamblaje);
+            ConstruirSeccionPkt(g);
             g.Seccion("Corredor");
             g.Par("Nombre", txtNombreCorredor);
             g.Par("Alineamiento", cboAlinCorr);
@@ -1330,31 +1324,7 @@ namespace VialPeru.Plugin.UI
                 dgvCurvasVert.DataSource = modPerfilRasante.VerificarRasante(Id(cboRasante, "una rasante"), D(numVelPerfil), chkAdelantamiento.Checked), refrescar: false);
 
             // ---- Pestaña 4
-            btnExaminarPKT.Click += (s, e) =>
-            {
-                using var f = new FolderBrowserDialog { Description = "Carpeta con subensamblajes .pkt" };
-                if (f.ShowDialog(this) != DialogResult.OK) return;
-                txtCarpetaPKT.Text = f.SelectedPath;
-                lstPKT.Items.Clear();
-                lstPKT.Items.AddRange(modCorredorPKT.ListarPKT(f.SelectedPath).Select(Path.GetFileName).Cast<object>().ToArray());
-                Log.Info($"{lstPKT.Items.Count} archivos .pkt encontrados.");
-            };
-            btnPktDer.Click += (s, e) => { foreach (var i in lstPKT.SelectedItems) lstPktDerecha.Items.Add(i); };
-            btnPktIzq.Click += (s, e) => { foreach (var i in lstPKT.SelectedItems) lstPktIzquierda.Items.Add(i); };
-            btnPktQuitar.Click += (s, e) =>
-            {
-                if (lstPktDerecha.SelectedIndex >= 0) lstPktDerecha.Items.RemoveAt(lstPktDerecha.SelectedIndex);
-                if (lstPktIzquierda.SelectedIndex >= 0) lstPktIzquierda.Items.RemoveAt(lstPktIzquierda.SelectedIndex);
-            };
-            btnPktEspejo.Click += (s, e) => { lstPktIzquierda.Items.Clear(); foreach (var i in lstPktDerecha.Items) lstPktIzquierda.Items.Add(i); };
-            btnArmarEnsamblaje.Click += (s, e) => Ejecutar("Armar ensamblaje", () =>
-            {
-                if (lstPktDerecha.Items.Count + lstPktIzquierda.Items.Count == 0) throw new InvalidOperationException("Agregue al menos un .pkt a la derecha o izquierda.");
-                var r = CivilContext.Ed.GetPoint(new PromptPointOptions("\nUbicación del ensamblaje: "));
-                if (r.Status != PromptStatus.OK) return;
-                List<string> Rutas(ListBox l) => l.Items.Cast<object>().Select(o => Path.Combine(txtCarpetaPKT.Text, o.ToString())).ToList();
-                modCorredorPKT.ArmarEnsamblaje(txtNombreEnsamblaje.Text, Rutas(lstPktDerecha), Rutas(lstPktIzquierda), r.Value, _estilos);
-            });
+            ConectarEventosPkt();
             cboAlinCorr.SelectedIndexChanged += (s, e) => LlenarPerfiles(cboAlinCorr, cboRasCorr);
             btnObjetivosAncho.Click += (s, e) => Ejecutar("Objetivos de ancho", () =>
             {
@@ -1548,11 +1518,13 @@ namespace VialPeru.Plugin.UI
             Rellenar(cboGrupoPuntos, modPuntosSuperficie.GruposDePuntos().Cast<object>(), editable: true);
             var sup = modPuntosSuperficie.Superficies();
             foreach (var c in new[] { cboSuperficie, cboSupPerfil, cboTerrenoCorr, cboTerrenoMet, cboDatumMet }) Rellenar(c, sup);
+            foreach (var ed in _editoresObra) Rellenar(ed.Terreno, sup);
             var alin = modAlineamientoDG2018.Alineamientos();
             foreach (var c in new[] { cboAlineamiento, cboAlinPerfil, cboAlinCorr, cboAlinSec, cboAlinMet, cboRecorrido }) Rellenar(c, alin);
             RellenarChecked(clbSupCombinar, sup);
             LlenarPestanaPerfil();
             Rellenar(cboEnsamblaje, modCorredorPKT.Ensamblajes());
+            Rellenar(cboEnsamblajeDestino, modCorredorPKT.Ensamblajes());
             var corr = modCorredorPKT.Corredores();
             Rellenar(cboCorredor, corr);
             Rellenar(cboCorredorMet, corr);

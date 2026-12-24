@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  Tema visual moderno de frmVialDG2018
 //  - Encabezado con degradado, pestañas laterales dibujadas a mano (un color por módulo),
 //    botones planos con el color del módulo, grillas con cabecera de color,
@@ -54,6 +54,10 @@ namespace VialPeru.Plugin.UI
             new EstiloModulo("🗂", "Layouts y página",       "Módulo 8 · Auto-ajuste al membrete", Color.FromArgb(8, 145, 178)),   // cian
             new EstiloModulo("🖨", "Ploteo y PDF",           "Módulo 9 · PDF individual / multipágina", Color.FromArgb(220, 38, 38)), // rojo
             new EstiloModulo("🧭", "Topografía BIM_ROMS",    "Módulo 10 · Poligonales, láminas, GNSS", Color.FromArgb(101, 163, 13)), // lima
+            new EstiloModulo("💧", "Canales y revestidos",   "Módulo 11 · Tirante, Manning, revestimiento", Color.FromArgb(2, 132, 199)),   // celeste
+            new EstiloModulo("🧺", "Gaviones y Reno",        "Módulo 12 · Cajas, colchón, planta",  Color.FromArgb(161, 98, 7)),    // ocre
+            new EstiloModulo("🌊", "Diques ribereños",       "Módulo 13 · Enrocado, uña, grava, geotextil", Color.FromArgb(30, 64, 175)), // azul profundo
+            new EstiloModulo("🧱", "Muros de contención",    "Módulo 14 · Ciclópeo, armado, zapatas", Color.FromArgb(87, 83, 78)),  // piedra
         };
 
         /// <summary>Módulos de la ventana BIM_ROMS Topografía (AutoCAD y Civil 3D).</summary>

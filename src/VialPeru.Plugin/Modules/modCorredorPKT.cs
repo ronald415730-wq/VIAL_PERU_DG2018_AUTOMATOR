@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  MÓDULO 4 - ENSAMBLAJES (.PKT), CORREDOR Y SUPERFICIES DE DISEÑO
 //  1. Listar los .pkt (Subassembly Composer) de una carpeta, importarlos al dibujo y armar
 //     el ensamblaje (lado derecho e izquierdo, encadenando cada subensamblaje al anterior).
@@ -48,10 +48,69 @@ namespace VialPeru.Plugin.Modules
         //  1. Subensamblajes .pkt y ensamblaje
         // ---------------------------------------------------------------------------
 
-        public static List<string> ListarPKT(string carpeta)
+        public static List<string> ListarPKT(string carpeta) => ListarPKT(carpeta, false);
+
+        /// <summary>Lista los .pkt de una carpeta (opcionalmente con subcarpetas), ordenados por nombre.</summary>
+        public static List<string> ListarPKT(string carpeta, bool subcarpetas)
         {
             if (string.IsNullOrWhiteSpace(carpeta) || !Directory.Exists(carpeta)) return new List<string>();
-            return Directory.GetFiles(carpeta, "*.pkt", SearchOption.TopDirectoryOnly).OrderBy(f => f).ToList();
+            try
+            {
+                return Directory.GetFiles(carpeta, "*.pkt", subcarpetas ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                    .OrderBy(f => Path.GetFileName(f), StringComparer.CurrentCultureIgnoreCase).ToList();
+            }
+            catch (UnauthorizedAccessException) { return Directory.GetFiles(carpeta, "*.pkt").ToList(); }
+        }
+
+        /// <summary>Importa los .pkt al dibujo (catálogo de subensamblajes) sin armar ensamblaje, en fila desde un punto.</summary>
+        public static int ImportarAlDibujo(IList<string> pkts, Point3d inicio, double separacion = 6.0)
+        {
+            return CivilContext.Ejecutar("Importar .pkt al dibujo", tr =>
+            {
+                int n = 0;
+                foreach (var pkt in pkts)
+                {
+                    if (!VialPeru.Normativa.Obras.PktInfo.PareceZip(pkt)) { Log.Info($"Omitido (no es .pkt válido): {pkt}"); continue; }
+                    var id = ImportarPKT(tr, pkt, SubassemblySideType.Right, new Point3d(inicio.X + n * separacion, inicio.Y, 0));
+                    Log.Info($"Importado: {Path.GetFileName(pkt)}");
+                    n++;
+                }
+                return n;
+            });
+        }
+
+        /// <summary>
+        /// Agrega .pkt a un ensamblaje EXISTENTE: cada lado se engancha al punto más exterior de ese lado
+        /// (o al eje si el lado está vacío) y se siguen encadenando.
+        /// </summary>
+        public static int AgregarAEnsamblaje(ObjectId asmId, IList<string> pktDerecha, IList<string> pktIzquierda)
+        {
+            return CivilContext.Ejecutar("Agregar a ensamblaje", tr =>
+            {
+                var asm = tr.Abrir<Assembly>(asmId, OpenMode.ForWrite);
+                var existentes = new List<ObjectId>();
+                foreach (AssemblyGroup g in asm.Groups) existentes.AddRange(g.GetSubassemblyIds().Cast<ObjectId>());
+                Point3d ubic = asm.Location;
+                int n = 0;
+                foreach (var (lista, lado, signo, suf) in new[] { (pktDerecha, SubassemblySideType.Right, 1, "_DER"), (pktIzquierda, SubassemblySideType.Left, -1, "_IZQ") })
+                {
+                    if (lista == null || lista.Count == 0) continue;
+                    CivilPoint gancho = null;
+                    foreach (var sid in existentes)
+                        foreach (CivilPoint p in tr.Abrir<Subassembly>(sid).Points)
+                            if (p.Offset * signo > 0 && (gancho == null || Math.Abs(p.Offset) > Math.Abs(gancho.Offset))) gancho = p;
+                    ObjectId anterior = ObjectId.Null;
+                    foreach (var pkt in lista)
+                    {
+                        ObjectId sa = ImportarPKT(tr, pkt, lado, ubic, suf);
+                        CivilPoint g = anterior.IsNull ? gancho : PuntoExterior(tr, anterior);
+                        if (g != null) asm.AddSubassembly(sa, g); else asm.AddSubassembly(sa);
+                        anterior = sa; n++;
+                    }
+                }
+                Log.Info($"Se agregaron {n} subensamblajes al ensamblaje '{asm.Name}'.");
+                return n;
+            });
         }
 
         /// <summary>
@@ -74,13 +133,16 @@ namespace VialPeru.Plugin.Modules
         /// el primero se une al eje del ensamblaje y cada siguiente al punto más exterior del anterior.
         /// </summary>
         public static ObjectId ArmarEnsamblaje(string nombre, IList<string> pktDerecha, IList<string> pktIzquierda,
-            Point3d ubicacion, ConfiguracionEstilos estilos)
+            Point3d ubicacion, ConfiguracionEstilos estilos) => ArmarEnsamblaje(nombre, pktDerecha, pktIzquierda, ubicacion, estilos, AssemblyType.UndividedCrownedRoad);
+
+        public static ObjectId ArmarEnsamblaje(string nombre, IList<string> pktDerecha, IList<string> pktIzquierda,
+            Point3d ubicacion, ConfiguracionEstilos estilos, AssemblyType tipo)
         {
             return CivilContext.Ejecutar("Armar ensamblaje", tr =>
             {
                 var civ = CivilContext.CivDoc;
                 nombre = CivilContext.NombreUnico(nombre, n => Existe(tr, civ.AssemblyCollection, n));
-                ObjectId asmId = civ.AssemblyCollection.Add(nombre, AssemblyType.UndividedCrownedRoad, ubicacion,
+                ObjectId asmId = civ.AssemblyCollection.Add(nombre, tipo, ubicacion,
                     estilos.Id(tr, CategoriaEstilo.Ensamblaje), estilos.Id(tr, CategoriaEstilo.ConjuntoCodigos));
                 var asm = tr.Abrir<Assembly>(asmId, OpenMode.ForWrite);
                 int n = 0;

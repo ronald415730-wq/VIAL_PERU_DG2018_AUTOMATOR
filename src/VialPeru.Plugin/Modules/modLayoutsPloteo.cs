@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  MÓDULOS 8 y 9 - LAYOUTS, CONFIGURACIÓN DE PÁGINA Y PLOTEO MASIVO A PDF (BIM_ROMS)
 //  Porta a C# los módulos modLayouts y modPloteoMasivo del sistema VBA:
 //   - Crear layouts numerados y listarlos en el orden de las pestañas.
@@ -65,7 +65,7 @@ namespace VialPeru.Plugin.Modules
             return CivilContext.Ejecutar("Listar layouts", tr =>
             {
                 var dic = tr.Abrir<DBDictionary>(Db.LayoutDictionaryId);
-                return dic.Cast<DBDictionaryEntry>().Select(e => tr.Abrir<Layout>(e.Value))
+                return Entradas(dic).Select(e => tr.Abrir<Layout>(e.Value))
                     .Where(l => !l.ModelType).OrderBy(l => l.TabOrder).Select(l => l.LayoutName).ToList();
             });
         }
@@ -316,7 +316,7 @@ namespace VialPeru.Plugin.Modules
             return CivilContext.Ejecutar("Page setups", tr =>
             {
                 var dic = tr.Abrir<DBDictionary>(Db.PlotSettingsDictionaryId);
-                return dic.Cast<DBDictionaryEntry>().Where(e => !tr.Abrir<PlotSettings>(e.Value).ModelType).Select(e => e.Key).OrderBy(n => n).ToList();
+                return Entradas(dic).Where(e => !tr.Abrir<PlotSettings>(e.Value).ModelType).Select(e => e.Key).OrderBy(n => n).ToList();
             });
         }
 
@@ -546,5 +546,17 @@ namespace VialPeru.Plugin.Modules
             Log.Info($"Publicación en cola: {layouts.Count} hoja(s) -> {rutaPdf}");
             return true;
         }
-    }
+    
+        /// <summary>
+        /// Entradas de un DBDictionary. En AutoCAD 2025+ (.NET 8) el enumerador no genérico devuelve
+        /// System.Collections.DictionaryEntry, así que Cast&lt;DBDictionaryEntry&gt;() fallaba con
+        /// "Unable to cast DictionaryEntry". foreach usa el enumerador tipado de DBDictionary.
+        /// </summary>
+        internal static List<DBDictionaryEntry> Entradas(DBDictionary dic)
+        {
+            var l = new List<DBDictionaryEntry>();
+            foreach (DBDictionaryEntry e in dic) l.Add(e);
+            return l;
+        }
+}
 }

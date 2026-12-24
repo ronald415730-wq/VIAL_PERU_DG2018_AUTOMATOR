@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  BIM_ROMS_C3D - Punto de entrada del plugin
 //  NETLOAD BIM_ROMS_C3D.dll (o el instalador)  →  comando BIM_ROMS_C3D  (alias: BRC3D y VIALDG2018)
 //  Al cargar se crea la pestaña de cinta "BIM_ROMS_C3D" y el menú desplegable BIM_ROMS_C3D.
@@ -88,6 +88,10 @@ namespace VialPeru.Plugin
         [CommandMethod("BR_MEMBRETES", CommandFlags.Session)] public static void Tab7() => AbrirEnPestana(7);
         [CommandMethod("BR_LAYOUTS", CommandFlags.Session)] public static void Tab8() => AbrirEnPestana(8);
         [CommandMethod("BR_PLOTEO", CommandFlags.Session)] public static void Tab9() => AbrirEnPestana(9);
+        [CommandMethod("BR_CANALES", CommandFlags.Session)] public static void Tab11() => AbrirEnPestana(11);
+        [CommandMethod("BR_GAVIONES", CommandFlags.Session)] public static void Tab12() => AbrirEnPestana(12);
+        [CommandMethod("BR_DIQUES", CommandFlags.Session)] public static void Tab13() => AbrirEnPestana(13);
+        [CommandMethod("BR_MUROS", CommandFlags.Session)] public static void Tab14() => AbrirEnPestana(14);
 
         /// <summary>Ejecuta una acción del formulario por el nombre de su botón (p. ej. BR_ACCION btnCrearTin).</summary>
         [CommandMethod("BR_ACCION", CommandFlags.Session)]
