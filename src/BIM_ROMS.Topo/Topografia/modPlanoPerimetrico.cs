@@ -100,12 +100,19 @@ namespace VialPeru.Plugin.Topo
         private static Ficha Calcular(Poligono pol, int numero, string lote, bool enLote)
         {
             var fi = new Ficha { Pol = pol, Numero = numero, Lote = lote ?? "" };
-            fi.Giro = P.GiroAutomatico ? LaminaCatastral.GiroOptimo(pol.P) : P.GiroPerimetrico;
             string fmt = (P.Formato ?? "A3").Trim().ToUpperInvariant();
+            if (P.GiroAutomatico)
+            {
+                var (vw0, vh0) = LaminaCatastral.VentanaPerimetrica(LaminaCatastral.Formatos.Contains(fmt) ? fmt : "A3");
+                fi.Giro = LaminaCatastral.GiroOptimo(pol.P, vw0, vh0);
+            }
+            else fi.Giro = P.GiroPerimetrico;
             if (fmt == "AUTO")
             {
                 var (ff, e) = LaminaCatastral.FormatoAuto(pol.P, fi.Giro, Math.Max(50, P.EscalaMaxima));
                 fi.Formato = ff; fi.Escala = e;
+                if (e > P.EscalaMaxima)
+                    Log.Info($"Aviso {lote}: el predio no entra a 1/{P.EscalaMaxima} ni en A1; se usa A1 a 1/{e}. Suba la escala máxima o divida el predio.");
             }
             else
             {

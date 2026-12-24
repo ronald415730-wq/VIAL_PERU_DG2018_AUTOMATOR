@@ -126,6 +126,22 @@ namespace VialPeru.Normativa.Poligonal
         }
 
         /// <summary>
+        /// Giro de mejor ajuste para una ventana de <paramref name="anchoMm"/> × <paramref name="altoMm"/>:
+        /// compara alinear el lado largo con el ancho o con el alto de la ventana (y no girar) y elige
+        /// el que da la escala más grande. Si la diferencia es menor de 3 %, gana el giro más pequeño,
+        /// para que el norte quede lo más vertical posible.
+        /// </summary>
+        public static double GiroOptimo(IList<(double X, double Y)> p, double anchoMm, double altoMm)
+        {
+            var r = RectanguloMinimo(p);
+            var cand = new[] { 0.0, Plegar90(-r.Angulo), Plegar90(-r.Angulo + 90) }
+                .Select(g => Math.Abs(g) < 0.5 ? 0 : Math.Round(g, 4)).Distinct().ToList();
+            double Ocupa(double g) { var (w, h) = PlanoPerimetrico.TamanoGirado(p, g); return Math.Max(w / anchoMm, h / altoMm); }
+            double mejor = cand.Min(Ocupa);
+            return cand.Where(g => Ocupa(g) <= mejor * 1.03).OrderBy(g => Math.Abs(g)).First();
+        }
+
+        /// <summary>
         /// Formato más pequeño (A3, A2, A1) en el que el predio entra con una escala no mayor que
         /// <paramref name="escalaMaxima"/>. Si en ninguno entra, A1 con su escala ajustada.
         /// </summary>

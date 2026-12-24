@@ -26,6 +26,16 @@ namespace VialPeru.Normativa.Tests
             Assert.Equal(esperado, LaminaCatastral.GiroOptimo(Rectangulo(40, 15, rot)), 3);
         }
 
+        [Theory]
+        [InlineData(12, 25, 0, 259, 261, 0)]      // ventana casi cuadrada: no se gira 90° sin beneficio
+        [InlineData(40, 20, 30, 259, 261, -30)]   // empate: el giro más pequeño
+        [InlineData(12, 25, 0, 400, 200, 90)]     // ventana apaisada: sí conviene girar
+        [InlineData(40, 15, 100, 259, 261, -10)]
+        public void GiroOptimoSegunLaVentana(double l, double c, double rot, double vw, double vh, double esperado)
+        {
+            Assert.Equal(esperado, LaminaCatastral.GiroOptimo(Rectangulo(l, c, rot), vw, vh), 3);
+        }
+
         [Fact]
         public void RectanguloMinimoDeUnRectanguloGirado()
         {
