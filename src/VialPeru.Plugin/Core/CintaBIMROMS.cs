@@ -1,5 +1,5 @@
-// =====================================================================================
-//  Pestaña de cinta "BIM_ROMS_C3D" y menú desplegable "BIM_ROMS_C3D" para Civil 3D
+﻿// =====================================================================================
+//  Pestaña de cinta "BIM_ROMS_CARRETERAS" y menú desplegable "BIM_ROMS_CARRETERAS" para Civil 3D
 //  - Se crean solos al cargar el plugin (y otra vez si se cambia de espacio de trabajo).
 //  - Panel "Aplicación": abrir la ventana completa, licencia y recrear la cinta.
 //  - Un panel por módulo (0 a 9): abrir su pestaña, acciones destacadas y una lista
@@ -21,7 +21,7 @@ namespace VialPeru.Plugin.Core
     internal static class CintaBIMROMS
     {
         public const string IdTab = "BIM_ROMS_C3D_TAB";
-        public const string NombreMenu = "BIM_ROMS_C3D";
+        public const string NombreMenu = "BIM_ROMS_CARRETERAS";
         private static bool _iniciado;
         private static readonly ManejadorCinta Manejador = new ManejadorCinta();
 
@@ -56,9 +56,9 @@ namespace VialPeru.Plugin.Core
         public static void Crear()
         {
             try { CrearCinta(); }
-            catch (Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
+            catch (Exception ex) { Log.Error("Cinta BIM_ROMS_CARRETERAS", ex); }
             try { CrearMenu(); }
-            catch (Exception ex) { Log.Error("Menú BIM_ROMS_C3D", ex); }
+            catch (Exception ex) { Log.Error("Menú BIM_ROMS_CARRETERAS", ex); }
         }
 
         // =====================================================================
@@ -70,7 +70,7 @@ namespace VialPeru.Plugin.Core
             if (cinta == null) return;
             foreach (var viejo in cinta.Tabs.Where(t => t.Id == IdTab).ToList()) cinta.Tabs.Remove(viejo);
 
-            var tab = new RibbonTab { Title = "BIM_ROMS_C3D", Id = IdTab, Name = "BIM_ROMS_C3D" };
+            var tab = new RibbonTab { Title = "BIM_ROMS_CARRETERAS", Id = IdTab, Name = "BIM_ROMS_CARRETERAS" };
             tab.Panels.Add(PanelAplicacion());
             foreach (var m in CatalogoAcciones.Modulos) tab.Panels.Add(PanelModulo(m));
             tab.Panels.Add(PanelTopografia());
@@ -81,8 +81,8 @@ namespace VialPeru.Plugin.Core
         {
             var color = System.Drawing.Color.FromArgb(15, 23, 42);
             var src = new RibbonPanelSource { Title = "BIM_ROMS", Id = IdTab + "_APP" };
-            src.Items.Add(Grande("Abrir BIM_ROMS_C3D", "APP",
-                "Abre la ventana completa de BIM_ROMS_C3D (módulos 0 a 9). Comando: BIM_ROMS_C3D / BRC3D",
+            src.Items.Add(Grande("Abrir BIM_ROMS_CARRETERAS", "APP",
+                "Abre la ventana completa de BIM_ROMS_CARRETERAS (módulos 0 a 9). Comando: BIM_ROMS_CARRETERAS / BRC3D",
                 Icono(System.Drawing.Color.FromArgb(37, 99, 235), "BR", 32), Icono(System.Drawing.Color.FromArgb(37, 99, 235), "BR", 16)));
             var fila = new RibbonRowPanel();
             fila.Items.Add(Pequeno("Licencia BIM_ROMS", "LIC", "Activa o renueva la licencia. Comando: BIM_ROMS_LICENCIA", Icono(color, "L", 16)));
@@ -94,12 +94,12 @@ namespace VialPeru.Plugin.Core
             return new RibbonPanel { Source = src };
         }
 
-        /// <summary>Módulo 10: BIM_ROMS Topografía (los 15 comandos de BIM_ROMS_Topo en una lista desplegable).</summary>
+        /// <summary>Módulo 10: BIM_ROMS_UTILIDADES (los 15 comandos de BIM_ROMS_Topo en una lista desplegable).</summary>
         private static RibbonPanel PanelTopografia()
         {
             var color = Tema.Modulos[10].Acento;
             var src = new RibbonPanelSource { Title = "10 · Topografía", Id = IdTab + "_P10" };
-            src.Items.Add(Grande("Topografía\nBIM_ROMS", "TOPO", "Ventana BIM_ROMS Topografía (también es su propia pestaña de cinta). Comando: BR_TOPO",
+            src.Items.Add(Grande("Topografía\nBIM_ROMS", "TOPO", "Ventana BIM_ROMS_UTILIDADES (también es su propia pestaña de cinta). Comando: BR_TOPO",
                 Icono(color, "10", 32), Icono(color, "10", 16)));
             src.Items.Add(Grande("Suite\nMaestra", "CMD:TOPOPOLIG", "Suite Maestra Automática de poligonales. Comando: TOPOPOLIG",
                 Icono(color, "TP", 32), Icono(color, "TP", 16)));
@@ -123,7 +123,7 @@ namespace VialPeru.Plugin.Core
             var src = new RibbonPanelSource { Title = $"{n} · {m.Titulo}", Id = $"{IdTab}_P{n}" };
 
             src.Items.Add(Grande(m.Titulo, "TAB:" + n,
-                $"Abre BIM_ROMS_C3D en la pestaña {n} · {m.Titulo}. Comando: {m.Comando}",
+                $"Abre BIM_ROMS_CARRETERAS en la pestaña {n} · {m.Titulo}. Comando: {m.Comando}",
                 Icono(color, n, 32), Icono(color, n, 16)));
 
             // Hasta 3 acciones destacadas como botones directos
@@ -210,8 +210,19 @@ namespace VialPeru.Plugin.Core
         }
 
         // =====================================================================
-        //  Menú desplegable en la barra de menús (como "BIM_ROMS Topografía")
+        //  Menú desplegable en la barra de menús (como "BIM_ROMS_UTILIDADES")
         // =====================================================================
+        /// <summary>Quita de la barra de menús el menú con el nombre anterior del plugin.</summary>
+        internal static void QuitarMenuAntiguo(dynamic menus, string nombre)
+        {
+            for (int i = 0; i < (int)menus.Count; i++)
+            {
+                dynamic pm = menus.Item(i);
+                if (string.Equals((string)pm.NameNoMnemonic, nombre, StringComparison.OrdinalIgnoreCase) && (bool)pm.OnMenuBar)
+                    try { pm.RemoveFromMenuBar(); } catch { }
+            }
+        }
+
         private static void CrearMenu()
         {
             dynamic acad = AcApp.AcadApplication;
@@ -226,11 +237,12 @@ namespace VialPeru.Plugin.Core
                 dynamic pm = menus.Item(i);
                 if (string.Equals((string)pm.NameNoMnemonic, NombreMenu, StringComparison.OrdinalIgnoreCase)) { menu = pm; break; }
             }
+            QuitarMenuAntiguo(menus, "BIM_ROMS_C3D");
             if (menu == null) menu = menus.Add(NombreMenu);
             else for (int i = (int)menu.Count - 1; i >= 0; i--) menu.Item(i).Delete();
 
             const string cancelar = "\u0003\u0003";
-            menu.AddMenuItem((int)menu.Count, "Abrir BIM_ROMS_C3D (ventana completa)", cancelar + "_BIM_ROMS_C3D ");
+            menu.AddMenuItem((int)menu.Count, "Abrir BIM_ROMS_CARRETERAS (ventana completa)", cancelar + "_BIM_ROMS_CARRETERAS ");
             menu.AddSeparator((int)menu.Count);
             foreach (var m in CatalogoAcciones.Modulos)
             {
@@ -241,7 +253,7 @@ namespace VialPeru.Plugin.Core
                     sub.AddMenuItem((int)sub.Count, a.Texto, cancelar + "_BR_ACCION " + a.Boton + " ");
             }
             dynamic topo = menu.AddSubMenu((int)menu.Count, "&10. Topografía BIM_ROMS");
-            topo.AddMenuItem((int)topo.Count, "Ventana BIM_ROMS Topografía (BR_TOPO)", cancelar + "_BR_TOPO ");
+            topo.AddMenuItem((int)topo.Count, "Ventana BIM_ROMS_UTILIDADES (BR_TOPO)", cancelar + "_BR_TOPO ");
             foreach (var g in Topo.CatalogoTopo.Grupos)
             {
                 topo.AddSeparator((int)topo.Count);

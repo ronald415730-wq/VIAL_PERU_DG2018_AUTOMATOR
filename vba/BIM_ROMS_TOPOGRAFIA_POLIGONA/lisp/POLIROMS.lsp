@@ -95,7 +95,7 @@
   (if (not (polir:existe-p cmd))
     (eval (list 'defun (read (strcat "C:" cmd)) '()
                 (list 'princ (strcat "\n[BIM_ROMS] " cmd " pertenece al plugin BIM_ROMS (BIM_ROMS_Topo.dll). "
-                                     "Instalelo con Instalar_BIM_ROMS_C3D.bat."))
+                                     "Instalelo con Instalar_BIM_ROMS.bat."))
                 '(princ)))))
 
 ;;; ---------------- Panel 4: Poligonal ROMS (suite VBA) ----------------

@@ -1,5 +1,5 @@
-// =====================================================================================
-//  Pestaña de cinta "BIM_ROMS Topografía" y menú desplegable "BIM_ROMS Topografía"
+﻿// =====================================================================================
+//  Pestaña de cinta "BIM_ROMS_UTILIDADES" y menú desplegable "BIM_ROMS_UTILIDADES"
 //  (AutoCAD y Civil 3D 2024-2027). Submenús iguales al menú original:
 //    1. Poligonales, Curvas y Replanteo · 2. Cartografía y Láminas ISO · 3. GNSS, Google Earth y Memorias Word
 // =====================================================================================
@@ -70,7 +70,7 @@ namespace VialPeru.Plugin.UI
             var oscuro = System.Drawing.Color.FromArgb(15, 23, 42);
             var lima = Tema.Modulos[Tema.Modulos.Length - 1].Acento;
             var ps = new RibbonPanelSource { Title = "BIM_ROMS" };
-            ps.Items.Add(Boton("Opciones\nTopografía", "BR_TOPO", "Ventana BIM_ROMS Topografía: opciones, colores, capas y todos los comandos. Comando: BR_TOPO",
+            ps.Items.Add(Boton("Opciones\nTopografía", "BR_TOPO", "Ventana BIM_ROMS_UTILIDADES: opciones, colores, capas y todos los comandos. Comando: BR_TOPO",
                                lima, "BR", true));
             var fila = new RibbonRowPanel();
             fila.Items.Add(Boton("Licencia BIM_ROMS", "BIM_ROMS_LICENCIA", "Activa o renueva la licencia (la clave no se muestra).", oscuro, "L", false));
@@ -135,6 +135,12 @@ namespace VialPeru.Plugin.UI
             {
                 dynamic pm = menus.Item(i);
                 if (string.Equals((string)pm.NameNoMnemonic, CatalogoTopo.Nombre, StringComparison.OrdinalIgnoreCase)) { menu = pm; break; }
+            }
+            for (int i = 0; i < (int)menus.Count; i++)   // menú con el nombre anterior
+            {
+                dynamic pm = menus.Item(i);
+                if (string.Equals((string)pm.NameNoMnemonic, "BIM_ROMS Topografía", StringComparison.OrdinalIgnoreCase) && (bool)pm.OnMenuBar)
+                    try { pm.RemoveFromMenuBar(); } catch { }
             }
             if (menu == null) menu = menus.Add(CatalogoTopo.Nombre);
             else for (int i = (int)menu.Count - 1; i >= 0; i--) menu.Item(i).Delete();

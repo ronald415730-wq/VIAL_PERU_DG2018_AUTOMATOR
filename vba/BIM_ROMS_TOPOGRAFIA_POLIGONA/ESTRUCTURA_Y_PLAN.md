@@ -1,11 +1,11 @@
-# BIM_ROMS Topografía + BIM_ROMS_C3D — Estructura, diagnóstico y plan de entregas
+# BIM_ROMS_UTILIDADES + BIM_ROMS_CARRETERAS — Estructura, diagnóstico y plan de entregas
 
 Autor: Ing. Ronald Octavio Muro Sandoval – CIP 292149 | Tel: 906490045 | ronald415730@gmail.com | BIM_ROMS
 
 ## 1. Dónde vive cada cosa
 
 ```
-BIM_ROMS_C3D.bundle\                         (lo instala Instalar_BIM_ROMS_C3D.bat)
+BIM_ROMS.bundle\                         (lo instala Instalar_BIM_ROMS.bat)
 ├─ PackageContents.xml                       carga automática en AutoCAD / Civil 3D 2024-2027
 └─ Contents\
    ├─ 2024\ 2025\ 2026\ 2027\                BIM_ROMS_Topo.dll (paneles 0-4) y BIM_ROMS_C3D.dll (módulos 0-10)

@@ -60,7 +60,7 @@ namespace VialPeru.Plugin.UI
             new EstiloModulo("🧱", "Muros de contención",    "Módulo 14 · Ciclópeo, armado, zapatas", Color.FromArgb(87, 83, 78)),  // piedra
         };
 
-        /// <summary>Módulos de la ventana BIM_ROMS Topografía (AutoCAD y Civil 3D).</summary>
+        /// <summary>Módulos de la ventana BIM_ROMS_UTILIDADES (AutoCAD y Civil 3D).</summary>
         public static readonly EstiloModulo[] ModulosTopo =
         {
             new EstiloModulo("📐", "Poligonales y replanteo", "1 · Curvas, Bowditch, estación total", Color.FromArgb(220, 38, 38)),   // rojo
@@ -94,7 +94,7 @@ namespace VialPeru.Plugin.UI
         // =====================================================================
         //  Encabezado con degradado
         // =====================================================================
-        public static Panel CrearEncabezado(string titulo = "BIM_ROMS_C3D  ·  Diseño vial DG-2018",
+        public static Panel CrearEncabezado(string titulo = "BIM_ROMS_CARRETERAS  ·  Diseño vial DG-2018",
             string subtitulo = "BIM_ROMS  ·  Ing. Ronald Muro Sandoval  —  Civil 3D · Manual DG-2018 (MTC Perú)",
             string insignia = "BIM_ROMS · Civil 3D", string icono = "🛣", EstiloModulo[] modulos = null)
         {
@@ -140,7 +140,7 @@ namespace VialPeru.Plugin.UI
         //  Barra lateral de navegación (reemplaza las pestañas del TabControl)
         // =====================================================================
         /// <summary>Oculta las pestañas nativas y devuelve una barra lateral oscura con un botón por módulo.</summary>
-        public static Panel CrearBarraLateral(TabControl tabs, EstiloModulo[] modulos = null, string pie = "BIM_ROMS_C3D  ·  Flujo 0 → 10")
+        public static Panel CrearBarraLateral(TabControl tabs, EstiloModulo[] modulos = null, string pie = "BIM_ROMS_CARRETERAS  ·  Flujo 0 → 10")
         {
             var mods = modulos ?? Modulos;
             // Truco estándar: pestañas planas de 1 px de alto = invisibles; el contenido sigue funcionando.

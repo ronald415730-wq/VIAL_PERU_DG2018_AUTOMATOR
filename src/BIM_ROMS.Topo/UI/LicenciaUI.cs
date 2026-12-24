@@ -4,7 +4,7 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace VialPeru.Plugin.UI
 {
-    /// <summary>Comprobación de licencia compartida por BIM_ROMS_Topo y BIM_ROMS_C3D.</summary>
+    /// <summary>Comprobación de licencia compartida por BIM_ROMS_Topo y BIM_ROMS_CARRETERAS.</summary>
     public static class LicenciaUI
     {
         /// <summary>Devuelve true si hay licencia válida; si no, muestra la ventana de activación (clave oculta).</summary>

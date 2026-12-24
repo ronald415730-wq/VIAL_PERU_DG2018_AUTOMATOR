@@ -1,4 +1,4 @@
-// Registro de operaciones compartido por BIM_ROMS_Topo y BIM_ROMS_C3D.
+// Registro de operaciones compartido por BIM_ROMS_Topo y BIM_ROMS_CARRETERAS.
 using System;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 

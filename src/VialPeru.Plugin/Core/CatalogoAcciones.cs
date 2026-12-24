@@ -1,6 +1,6 @@
 // =====================================================================================
-//  Catálogo de acciones de BIM_ROMS_C3D
-//  Una sola lista alimenta la pestaña de cinta "BIM_ROMS_C3D", el menú desplegable
+//  Catálogo de acciones de BIM_ROMS_CARRETERAS
+//  Una sola lista alimenta la pestaña de cinta "BIM_ROMS_CARRETERAS", el menú desplegable
 //  y los comandos BR_*. Cada acción es un botón del formulario (nombre del campo).
 // =====================================================================================
 namespace VialPeru.Plugin.Core

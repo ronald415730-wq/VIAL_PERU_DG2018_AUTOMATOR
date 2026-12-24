@@ -1,6 +1,6 @@
 ﻿// =====================================================================================
 //  BIM_ROMS_Topo - Punto de entrada (AutoCAD y Civil 3D 2024-2027)
-//  NETLOAD BIM_ROMS_Topo.dll (o el instalador) → pestaña y menú "BIM_ROMS Topografía".
+//  NETLOAD BIM_ROMS_Topo.dll (o el instalador) → pestaña y menú "BIM_ROMS_UTILIDADES".
 //  Cada comando comprueba la licencia BIM_ROMS antes de ejecutarse.
 // =====================================================================================
 using System;
@@ -69,6 +69,14 @@ namespace VialPeru.Plugin.Topo
         [CommandMethod("BIM_ROMS_TOPO", "LEYENDA", Normal)] public static void Leyenda() => Ejecutar("LEYENDA", modCartografia.Leyenda);
         [CommandMethod("BIM_ROMS_TOPO", "MEMBRETE", Normal)] public static void Membrete() => Ejecutar("MEMBRETE", modCartografia.Membrete);
         [CommandMethod("BIM_ROMS_TOPO", "AUTOLAYOUT", CommandFlags.Modal | CommandFlags.NoBlockEditor)] public static void AutoLayout() => Ejecutar("AUTOLAYOUT", modCartografia.AutoLayout);
+        [CommandMethod("BIM_ROMS_TOPO", "PLANOPERIMETRICO", Ventana_)] public static void PlanoPerimetrico() => Ejecutar("PLANOPERIMETRICO", frmPlanoPerimetrico.Mostrar);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_PLANOPER", Ventana_)] public static void PlanoPer() => Ejecutar("PLANOPERIMETRICO", frmPlanoPerimetrico.Mostrar);
+        // Comandos que lanza la ventana del plano perimétrico
+        [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_SEL", Normal)] public static void PlanoSel() => Ejecutar("BR_PLANO_SEL", modPlanoPerimetrico.Seleccionar);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_APLICAR", Normal)] public static void PlanoAplicar() => Ejecutar("BR_PLANO_APLICAR", () => { modPlanoPerimetrico.Aplicar(); frmPlanoPerimetrico.Instancia?.Refrescar(); });
+        [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_GENERAR", CommandFlags.Modal | CommandFlags.NoBlockEditor)] public static void PlanoGenerar() => Ejecutar("BR_PLANO_GENERAR", () => { modPlanoPerimetrico.Generar(); frmPlanoPerimetrico.Instancia?.Refrescar(); });
+        [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_CENTROIDE", Normal)] public static void PlanoCentroide() => Ejecutar("BR_PLANO_CENTROIDE", modPlanoPerimetrico.Centroide);
+        [CommandMethod("BIM_ROMS_TOPO", "BR_PLANO_LEYENDA", Normal)] public static void PlanoLeyenda() => Ejecutar("BR_PLANO_LEYENDA", modPlanoPerimetrico.Leyenda);
 
         // ---------------------- 3. GNSS, Google Earth y memorias ----------------------
         [CommandMethod("BIM_ROMS_TOPO", "IMPORTCSV", Normal)] public static void ImportCsv() => Ejecutar("IMPORTCSV", modGnss.ImportarCsv);
@@ -95,6 +103,9 @@ namespace VialPeru.Plugin.Topo
         // ---------------------- Ventana, licencia y cinta ----------------------
         [CommandMethod("BIM_ROMS_TOPO", "BR_TOPO", CommandFlags.Session)]
         public static void Ventana() => AbrirVentana(0);
+
+        [CommandMethod("BIM_ROMS_TOPO", "BIM_ROMS_UTILIDADES", CommandFlags.Session)]
+        public static void VentanaUtilidades() => AbrirVentana(0);
 
         public static void AbrirVentana(int pagina)
         {

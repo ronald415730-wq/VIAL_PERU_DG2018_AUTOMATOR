@@ -1,7 +1,7 @@
 ﻿// =====================================================================================
-//  BIM_ROMS_C3D - Punto de entrada del plugin
-//  NETLOAD BIM_ROMS_C3D.dll (o el instalador)  →  comando BIM_ROMS_C3D  (alias: BRC3D y VIALDG2018)
-//  Al cargar se crea la pestaña de cinta "BIM_ROMS_C3D" y el menú desplegable BIM_ROMS_C3D.
+//  BIM_ROMS_CARRETERAS - Punto de entrada del plugin
+//  NETLOAD BIM_ROMS_C3D.dll (o el instalador)  →  comando BIM_ROMS_CARRETERAS  (alias: BRC3D y VIALDG2018)
+//  Al cargar se crea la pestaña de cinta "BIM_ROMS_CARRETERAS" y el menú desplegable BIM_ROMS_CARRETERAS.
 //  Antes de abrir el formulario se comprueba la licencia BIM_ROMS.
 // =====================================================================================
 using System;
@@ -26,10 +26,10 @@ namespace VialPeru.Plugin
             try
             {
                 AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
-                    "\nBIM_ROMS_C3D cargado (" + Licencia.Empresa + " · " + Licencia.Autor + "). Use la pestaña de cinta BIM_ROMS_C3D o escriba BIM_ROMS_C3D.");
+                    "\nBIM_ROMS_CARRETERAS cargado (" + Licencia.Empresa + " · " + Licencia.Autor + "). Use la pestaña de cinta BIM_ROMS_CARRETERAS o escriba BIM_ROMS_CARRETERAS.");
             }
             catch { /* Civil 3D aún iniciando */ }
-            // BIM_ROMS_Topo.dll (topografía) se carga junto con BIM_ROMS_C3D si no se cargó con NETLOAD o el instalador
+            // BIM_ROMS_Topo.dll (topografía) se carga junto con BIM_ROMS_CARRETERAS si no se cargó con NETLOAD o el instalador
             try
             {
                 var topo = typeof(Topo.TopoApp).Assembly;
@@ -37,7 +37,7 @@ namespace VialPeru.Plugin
             }
             catch (System.Exception ex) { Log.Error("Carga de BIM_ROMS_Topo", ex); }
             try { CintaBIMROMS.Inicializar(); }
-            catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
+            catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_CARRETERAS", ex); }
         }
 
         public void Terminate() { }
@@ -59,8 +59,11 @@ namespace VialPeru.Plugin
                     _formulario.Activate();
                 }
             }
-            catch (System.Exception ex) { Log.Error("BIM_ROMS_C3D", ex); }
+            catch (System.Exception ex) { Log.Error("BIM_ROMS_CARRETERAS", ex); }
         }
+
+        [CommandMethod("BIM_ROMS_CARRETERAS", CommandFlags.Session)]
+        public static void AbrirCarreteras() => AbrirFormulario();
 
         [CommandMethod("BRC3D", CommandFlags.Session)]
         public static void Alias() => AbrirFormulario();
@@ -68,7 +71,7 @@ namespace VialPeru.Plugin
         [CommandMethod("VIALDG2018", CommandFlags.Session)]
         public static void AliasAnterior() => AbrirFormulario();
 
-        /// <summary>Abre BIM_ROMS_C3D directamente en la pestaña de membretes (mismo comando del sistema VBA).</summary>
+        /// <summary>Abre BIM_ROMS_CARRETERAS directamente en la pestaña de membretes (mismo comando del sistema VBA).</summary>
         [CommandMethod("PLOTMEMB", CommandFlags.Session)]
         public static void PloteoMembretes()
         {
@@ -99,11 +102,11 @@ namespace VialPeru.Plugin
         {
             var ed = AcApp.DocumentManager.MdiActiveDocument?.Editor;
             if (ed == null) return;
-            var r = ed.GetString("\nAcción BIM_ROMS_C3D (nombre del botón, p. ej. btnCrearTin): ");
+            var r = ed.GetString("\nAcción BIM_ROMS_CARRETERAS (nombre del botón, p. ej. btnCrearTin): ");
             if (r.Status == PromptStatus.OK && !string.IsNullOrWhiteSpace(r.StringResult)) EjecutarAccion(r.StringResult.Trim());
         }
 
-        /// <summary>Vuelve a crear la pestaña de cinta y el menú BIM_ROMS_C3D.</summary>
+        /// <summary>Vuelve a crear la pestaña de cinta y el menú BIM_ROMS_CARRETERAS.</summary>
         [CommandMethod("BR_CINTA", CommandFlags.Session)]
         public static void RecrearCinta() => CintaBIMROMS.Crear();
 
@@ -132,7 +135,7 @@ namespace VialPeru.Plugin
                 else if (parametro == "TOPO") Topo.ComandosTopo.AbrirVentana(0);
                 else if (parametro.StartsWith("CMD:", StringComparison.Ordinal)) CintaTopo.Enviar(parametro.Substring(4));
             }
-            catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_C3D", ex); }
+            catch (System.Exception ex) { Log.Error("Cinta BIM_ROMS_CARRETERAS", ex); }
         }
 
         /// <summary>Ventana de activación de la licencia (el comando BIM_ROMS_LICENCIA está en BIM_ROMS_Topo).</summary>

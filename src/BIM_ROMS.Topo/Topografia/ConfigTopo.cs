@@ -1,6 +1,6 @@
 ﻿// =====================================================================================
-//  Opciones de BIM_ROMS Topografía (se guardan en %APPDATA%\BIM_ROMS\topografia.xml).
-//  Las usan los comandos (TOPOPOLIG, POLIG, ...) y la ventana BIM_ROMS Topografía,
+//  Opciones de BIM_ROMS_UTILIDADES (se guardan en %APPDATA%\BIM_ROMS\topografia.xml).
+//  Las usan los comandos (TOPOPOLIG, POLIG, ...) y la ventana BIM_ROMS_UTILIDADES,
 //  que las muestra agrupadas por módulo ([Grupo]) y categoría en una grilla de propiedades.
 // =====================================================================================
 using System;
@@ -236,7 +236,7 @@ namespace VialPeru.Plugin.Topo
         [Grupo(3), Category(cD), DisplayName("09 Equipos de precisión"), Description("Lista editable de equipos con su certificado de calibración (pulse … para agregar o quitar).")]
         public List<EquipoTopo> Equipos { get; set; } = new List<EquipoTopo>();
         [Grupo(3), Category(cD), DisplayName("10 Software"), Editor("System.ComponentModel.Design.MultilineStringEditor, System.Design, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a", "System.Drawing.Design.UITypeEditor, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a")]
-        public string Software { get; set; } = "Autodesk Civil 3D (procesamiento, superficies y planos)\r\nBIM_ROMS Topografía (poligonales, cuadros técnicos, memorias y láminas)\r\nSoftware de post-proceso GNSS del fabricante\r\nMicrosoft Office (informes y hojas de cálculo)";
+        public string Software { get; set; } = "Autodesk Civil 3D (procesamiento, superficies y planos)\r\nBIM_ROMS_UTILIDADES (poligonales, cuadros técnicos, memorias y láminas)\r\nSoftware de post-proceso GNSS del fabricante\r\nMicrosoft Office (informes y hojas de cálculo)";
         [Grupo(3), Category(cD), DisplayName("11 Materiales"), Editor("System.ComponentModel.Design.MultilineStringEditor, System.Design, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a", "System.Drawing.Design.UITypeEditor, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"), Description("Un material por línea.")]
         public string Materiales { get; set; } = "Hitos de concreto f'c = 140 kg/cm² de 0.15 × 0.15 × 0.40 m con placa de bronce\r\nPintura esmalte (rojo y blanco) para marcar vértices\r\nClavos de acero de 3\" y estacas de madera\r\nWincha metálica de 50 m y flexómetros\r\nJalones, porta prismas y trípodes\r\nRadios de comunicación\r\nLibreta de campo, croquis y formatos de registro\r\nCámara fotográfica y GPS navegador\r\nEquipos de protección personal (casco, chaleco, botas)";
         [Grupo(3), Category(cD), DisplayName("12 Personal"), Editor("System.ComponentModel.Design.MultilineStringEditor, System.Design, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a", "System.Drawing.Design.UITypeEditor, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"), Description("Un cargo por línea.")]

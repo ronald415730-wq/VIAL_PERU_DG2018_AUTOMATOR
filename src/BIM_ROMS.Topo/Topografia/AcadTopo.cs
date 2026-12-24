@@ -1,5 +1,5 @@
 // =====================================================================================
-//  Utilidades AutoCAD de BIM_ROMS Topografía: capas a colores, estilos de texto y cota,
+//  Utilidades AutoCAD de BIM_ROMS_UTILIDADES: capas a colores, estilos de texto y cota,
 //  achurados, marcas XData, lectura de polilíneas y puntos, cuadros (Table) y Excel.
 //  Solo usa la API de AutoCAD (funciona en AutoCAD y en Civil 3D, 2024 a 2027).
 // =====================================================================================

@@ -2,27 +2,27 @@
 
 BIM_ROMS · Ing. Ronald Muro Sandoval
 
-> **Manual completo:** abra `Manual_BIM_ROMS.html` (doble clic, se ve en cualquier navegador). Tiene índice, buscador de comandos e imágenes. Después de instalar también queda en `%APPDATA%\Autodesk\ApplicationPlugins\BIM_ROMS_C3D.bundle\Contents\`.
+> **Manual completo:** abra `Manual_BIM_ROMS.html` (doble clic, se ve en cualquier navegador). Tiene índice, buscador de comandos e imágenes. Después de instalar también queda en `%APPDATA%\Autodesk\ApplicationPlugins\BIM_ROMS.bundle\Contents\`.
 
 ## Instalar
 
 1. Cierre AutoCAD y Civil 3D.
 2. Clic derecho en el ZIP → **Propiedades** → marque **Desbloquear** → **Aceptar**.
 3. Descomprima **todo** el ZIP.
-4. Doble clic en **`Instalar_BIM_ROMS_C3D.bat`**.
+4. Doble clic en **`Instalar_BIM_ROMS.bat`**.
 5. Abra el programa:
-   - **AutoCAD y Civil 3D**: pestaña de cinta y menú **BIM_ROMS Topografía**.
-   - **Civil 3D** además: pestaña de cinta y menú **BIM_ROMS_C3D** (con el módulo 10 · Topografía).
+   - **AutoCAD y Civil 3D**: pestaña de cinta y menú **BIM_ROMS_UTILIDADES**.
+   - **Civil 3D** además: pestaña de cinta y menú **BIM_ROMS_CARRETERAS** (con el módulo 10 · Topografía).
    - Si no ve la barra de menús, escriba `MENUBAR` y luego `1`.
 
 No hace falta NETLOAD, APPLOAD ni agregar ubicaciones de confianza. Si antes cargaba las DLL con APPLOAD (Startup Suite), quítelas de esa lista.
-Si usa otra aplicación "BIM_ROMS Topografía" (LISP o VBA) con los mismos nombres de comando, descárguela para evitar choques.
+Si usa otra aplicación "BIM_ROMS_UTILIDADES" (LISP o VBA) con los mismos nombres de comando, descárguela para evitar choques.
 
 El grupo 4 (Poligonal ROMS) usa el módulo VBA de AutoCAD: si no lo tiene, instale "AutoCAD VBA Enabler" de su versión (descarga gratuita de Autodesk). La primera vez que use un comando BR_POL* la suite se instala sola (unos segundos) y queda guardada para las siguientes sesiones.
 
 La licencia se pide la primera vez. La clave se escribe oculta y no se muestra en pantalla.
 
-## BIM_ROMS Topografía (AutoCAD y Civil 3D)
+## BIM_ROMS_UTILIDADES (AutoCAD y Civil 3D)
 
 | Menú | Comando | Qué hace |
 |---|---|---|
@@ -38,6 +38,7 @@ La licencia se pide la primera vez. La clave se escribe oculta y no se muestra e
 | | `LEYENDA` | Cuadro de leyenda de las capas |
 | | `MEMBRETE` | Marco ISO A0 a A4 con membrete CIP a escala |
 | | `AUTOLAYOUT` | Layout automático: papel ISO, marco y ventana a escala |
+| | `PLANOPERIMETRICO` | Plano perimétrico y de ubicación A3-A2-A1: anotación del predio, grilla, norte, cuadro técnico y membrete |
 | 3. GNSS, Google Earth y Memorias Word | `IMPORTCSV` | Importar puntos de campo (PNEZD, PENZD, ...): puntos COGO en Civil 3D, puntos con textos en AutoCAD |
 | | `EXPORTGNSS` | Exportar puntos para la colectora (PENZD, PNEZD o lat/lon) |
 | | `EXPORTKML` | Exportar poligonales y puntos a Google Earth |
@@ -53,16 +54,16 @@ La licencia se pide la primera vez. La clave se escribe oculta y no se muestra e
 
 Cuadro de datos técnicos: VÉRTICE · TRAMO · DISTANCIA · RUMBO (G-M-S) · AZIMUT · ÁNGULO · ESTE · NORTE (UTM). Cada elemento va en su capa BR-TOPO-*, BR-CARTO-* o BR-PTO-*, con su color.
 
-## BIM_ROMS_C3D (Civil 3D)
+## BIM_ROMS_CARRETERAS (Civil 3D)
 
 | Opción | Cómo |
 |---|---|
-| **Ventana completa** | Botón **Abrir BIM_ROMS_C3D** de la cinta, o el comando `BIM_ROMS_C3D` / `BRC3D` |
+| **Ventana completa** | Botón **Abrir BIM_ROMS_CARRETERAS** de la cinta, o el comando `BIM_ROMS_CARRETERAS` / `BRC3D` |
 | **Cinta y menú** | Un panel por módulo (0 a 10): botón para abrir esa pestaña, acciones directas y la lista de acciones |
 
 | Comando | Qué hace |
 |---|---|
-| `BIM_ROMS_C3D`, `BRC3D` | Abre la ventana completa |
+| `BIM_ROMS_CARRETERAS`, `BRC3D` | Abre la ventana completa |
 | `BR_PLANTILLA` … `BR_PLOTEO` | Abre la pestaña 0 a 9 |
 | `BR_ACCION` | Ejecuta una acción por el nombre de su botón (p. ej. `BR_ACCION btnCrearTin`) |
 | `PLOTMEMB` | Abre la pestaña de membretes |
@@ -71,7 +72,7 @@ Cuadro de datos técnicos: VÉRTICE · TRAMO · DISTANCIA · RUMBO (G-M-S) · AZ
 
 ## Desinstalar
 
-Doble clic en **`Desinstalar_BIM_ROMS_C3D.bat`**. La licencia y las opciones se conservan.
+Doble clic en **`Desinstalar_BIM_ROMS.bat`**. La licencia y las opciones se conservan.
 
 ## Estilos de poligonal (Entrega 2, versión 1.5.0)
 

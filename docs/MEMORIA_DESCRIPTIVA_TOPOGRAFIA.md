@@ -1,4 +1,4 @@
-# BIM_ROMS Topografía · Memoria descriptiva y memoria de cálculo
+# BIM_ROMS_UTILIDADES · Memoria descriptiva y memoria de cálculo
 
 Comandos:
 - `MEMORIAWORD`: memoria descriptiva completa con anexos.
@@ -41,7 +41,7 @@ En ambos se seleccionan las poligonales cerradas del predio.
 - **Anexo 4 · Relación de planos**.
 
 ## Dónde se llenan los datos
-Ventana **BIM_ROMS Topografía → pestaña 3 → categoría «10. Memoria descriptiva»**:
+Ventana **BIM_ROMS_UTILIDADES → pestaña 3 → categoría «10. Memoria descriptiva»**:
 - tipo de trabajo, finalidad, antecedentes, accesos, descripción del terreno, altitud, puntos de control y fecha de campo;
 - **lista de equipos** (botón …): agregar o quitar equipos con serie, certificado, laboratorio y fechas;
 - software, materiales, personal, base legal y conclusiones (un ítem por línea);

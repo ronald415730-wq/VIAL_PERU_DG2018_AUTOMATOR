@@ -1,6 +1,6 @@
 ﻿// =====================================================================================
-//  Catálogo único de los comandos de BIM_ROMS Topografía: lo usan la cinta, el menú
-//  desplegable, la ventana BR_TOPO y la pestaña 10 de BIM_ROMS_C3D.
+//  Catálogo único de los comandos de BIM_ROMS_UTILIDADES: lo usan la cinta, el menú
+//  desplegable, la ventana BR_TOPO y la pestaña 10 de BIM_ROMS_CARRETERAS.
 // =====================================================================================
 using System;
 using System.Linq;
@@ -29,7 +29,7 @@ namespace VialPeru.Plugin.Topo
 
     public static class CatalogoTopo
     {
-        public const string Nombre = "BIM_ROMS Topografía";
+        public const string Nombre = "BIM_ROMS_UTILIDADES";
 
         public static readonly GrupoTopo[] Grupos =
         {
@@ -58,7 +58,9 @@ namespace VialPeru.Plugin.Topo
                 new ComandoTopo("MEMBRETE", "Marco ISO A1/A3 y Membrete CIP", "Marco\nISO CIP",
                     "Marco ISO A0 a A4 con membrete del profesional (Reg. CIP) a escala en el modelo."),
                 new ComandoTopo("AUTOLAYOUT", "Crear Layout Automático con Viewport", "Layout\nAuto",
-                    "Crea el layout con papel ISO (DWG To PDF), el marco con membrete y la ventana a escala, bloqueada.")),
+                    "Crea el layout con papel ISO (DWG To PDF), el marco con membrete y la ventana a escala, bloqueada."),
+                new ComandoTopo("PLANOPERIMETRICO", "Plano Perimétrico A3-A2-A1", "Plano\nperimétrico",
+                    "Ventana para el plano perimétrico y de ubicación: vértices, marcadores, cotas, ángulos y hatch del predio; layout A3/A2/A1 con viewports girables, grilla de coordenadas, norte, cuadro de datos técnicos (3 formatos), membrete editable, centroide y leyenda.")),
             new GrupoTopo(3, "GNSS, Google Earth y Memorias Word",
                 new ComandoTopo("IMPORTCSV", "Importar Puntos Campo CSV", "Importar\nCSV",
                     "Importa PNEZD/PENZD/NEZ... (coma, punto y coma, tabulación o espacios) como puntos COGO en Civil 3D o puntos con número, cota y descripción en AutoCAD."),

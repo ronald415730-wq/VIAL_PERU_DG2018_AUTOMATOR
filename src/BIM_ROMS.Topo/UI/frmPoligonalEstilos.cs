@@ -102,7 +102,7 @@ namespace VialPeru.Plugin.UI
             Controls.Add(_tabs);
             Controls.Add(Pie());
             Controls.Add(Tema.CrearEncabezado("Poligonales con estilo  ·  TOPOPOLIG · POLIG · BOWDITCH",
-                "Vista previa en vivo · estilos A-F y personales · 4 métodos de compensación  —  " + Licencia.Autor, "BIM_ROMS Topografía", "📐", Tema.ModulosTopo));
+                "Vista previa en vivo · estilos A-F y personales · 4 métodos de compensación  —  " + Licencia.Autor, "BIM_ROMS_UTILIDADES", "📐", Tema.ModulosTopo));
             _tabs.BringToFront();
             FormClosing += (s, e) => EstilosTopo.Guardar();
             LlenarLista();

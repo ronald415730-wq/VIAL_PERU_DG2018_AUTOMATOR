@@ -1,6 +1,6 @@
-# BIM_ROMS_C3D · Obras: canales, gaviones, diques y muros (módulos 11–14)
+# BIM_ROMS_CARRETERAS · Obras: canales, gaviones, diques y muros (módulos 11–14)
 
-Comandos: `BR_CANALES`, `BR_GAVIONES`, `BR_DIQUES`, `BR_MUROS` (o las pestañas 11–14 de `BIM_ROMS_C3D`).
+Comandos: `BR_CANALES`, `BR_GAVIONES`, `BR_DIQUES`, `BR_MUROS` (o las pestañas 11–14 de `BIM_ROMS_CARRETERAS`).
 
 ## Cómo se trabaja (igual en las 4 pestañas)
 1. **Modelo de inicio**: elija uno y pulse *Aplicar modelo*.

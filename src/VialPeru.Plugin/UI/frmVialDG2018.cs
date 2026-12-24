@@ -1,5 +1,5 @@
 ﻿// =====================================================================================
-//  frmVialDG2018 - Formulario principal (no modal) de BIM_ROMS_C3D (BIM_ROMS · Ing. Ronald Muro Sandoval)
+//  frmVialDG2018 - Formulario principal (no modal) de BIM_ROMS_CARRETERAS (BIM_ROMS · Ing. Ronald Muro Sandoval)
 //  Construido en código (sin diseñador) para que compile igual en cualquier equipo.
 //  Cada botón ejecuta su acción dentro del contexto de comando de AutoCAD
 //  (ExecuteInCommandContextAsync), así los Get* del editor (puntos, selecciones) funcionan
@@ -358,7 +358,7 @@ namespace VialPeru.Plugin.UI
         // =====================================================================
         public frmVialDG2018()
         {
-            Text = $"BIM_ROMS_C3D - Civil 3D  ·  {Licencia.Empresa} · {Licencia.Autor}";
+            Text = $"BIM_ROMS_CARRETERAS - Civil 3D  ·  {Licencia.Empresa} · {Licencia.Autor}";
             Size = new Size(1320, 900);
             MinimumSize = new Size(1050, 680);
             StartPosition = FormStartPosition.CenterScreen;
@@ -808,11 +808,11 @@ namespace VialPeru.Plugin.UI
             g.Ancho(lstResultadosPag);
         }
 
-        /// <summary>Pestaña 10: lanzador de los 15 comandos de BIM_ROMS Topografía (BIM_ROMS_Topo.dll).</summary>
+        /// <summary>Pestaña 10: lanzador de los 15 comandos de BIM_ROMS_UTILIDADES (BIM_ROMS_Topo.dll).</summary>
         private void ConstruirTabTopografia()
         {
             var g = new Grilla4(tabPrincipal, "10 · Topografía BIM_ROMS");
-            var abrir = Boton("🧭  Abrir ventana BIM_ROMS Topografía (opciones, colores y capas)");
+            var abrir = Boton("🧭  Abrir ventana BIM_ROMS_UTILIDADES (opciones, colores y capas)");
             abrir.Click += (s, e) => Topo.ComandosTopo.AbrirVentana(0);
             g.Botones(abrir);
             foreach (var grupo in Topo.CatalogoTopo.Grupos)
@@ -907,7 +907,7 @@ namespace VialPeru.Plugin.UI
             btnSincronizarMbt.Click += (s, e) =>
             {
                 if (MessageBox.Show(this, "Se revisarán TODOS los layouts: se inserta el membrete donde falte, se actualizan los atributos y se ajusta la página.\n¿Continuar?",
-                    "BIM_ROMS_C3D", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                    "BIM_ROMS_CARRETERAS", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 Ejecutar("Sincronizar layouts", () =>
                 {
                     var r = modLayoutsPloteo.SincronizarTodos(BloqueElegido, ValoresAtributos(), chkLaminaAuto.Checked, chkViewportMbt.Checked, OpcionesPag());
@@ -980,7 +980,7 @@ namespace VialPeru.Plugin.UI
         }
 
         // ---------------------------------------------------------------------
-        //  Acciones lanzadas desde la cinta / menú BIM_ROMS_C3D
+        //  Acciones lanzadas desde la cinta / menú BIM_ROMS_CARRETERAS
         // ---------------------------------------------------------------------
         private string _accionPendiente;
 

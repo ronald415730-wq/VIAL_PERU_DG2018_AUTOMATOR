@@ -1,4 +1,4 @@
-// =====================================================================================
+﻿// =====================================================================================
 //  Cartografía y láminas ISO:
 //  GRILLAUTM  · grilla de coordenadas UTM (líneas o cruces) con rótulos E / N y marco
 //  NORTESC    · norte geográfico y magnético (declinación) + escala gráfica
@@ -496,6 +496,8 @@ namespace VialPeru.Plugin.Topo
             finally { try { if (lcv != null) AcApp.SetSystemVariable("LAYOUTCREATEVIEWPORT", lcv); } catch { } }
             Log.Info($"Layout {nombreLay} creado: {formato}, escala 1:{escala}, ventana bloqueada. Para trazar use DWG To PDF.");
         }
+
+        public static void ConfigurarPapelIso(Layout lay, string formato) => ConfigurarPapel(lay, formato);
 
         /// <summary>Trazador DWG To PDF, papel ISO a sangre completa del formato, en mm, horizontal y 1:1.</summary>
         private static void ConfigurarPapel(Layout lay, string formato)

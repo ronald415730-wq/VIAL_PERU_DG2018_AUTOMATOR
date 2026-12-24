@@ -1,5 +1,5 @@
 // =====================================================================================
-//  MÓDULO 3b - ESTILOS, ETIQUETAS, BANDAS Y ACHURADOS DEL PERFIL (BIM_ROMS_C3D)
+//  MÓDULO 3b - ESTILOS, ETIQUETAS, BANDAS Y ACHURADOS DEL PERFIL (BIM_ROMS_CARRETERAS)
 //  1. Estilo del perfil / rasante y de la vista de perfil.
 //  2. Etiquetas de curvas verticales convexas (cresta) y cóncavas (columpio) y de tangentes.
 //  3. Bandas (guitarra): cotas de terreno, cotas de rasante, altura de corte/relleno

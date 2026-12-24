@@ -1,5 +1,5 @@
 // =====================================================================================
-//  BIM_ROMS - Licencia de BIM_ROMS_C3D
+//  BIM_ROMS - Licencia de BIM_ROMS_CARRETERAS
 //  Clave: <código BIM_ROMS>_<meses>   (meses entre 1 y 120). El código no se guarda en el
 //  fuente: solo su hash SHA-256, así el repositorio público no revela la clave.
 //  Archivo: %APPDATA%\BIM_ROMS\licencia.dat

@@ -1,6 +1,6 @@
-# BIM_ROMS_C3D  (antes VIAL_PERU_DG2018_AUTOMATOR)
+# BIM_ROMS_CARRETERAS  (antes VIAL_PERU_DG2018_AUTOMATOR)
 
-**BIM_ROMS · Ing. Ronald Muro Sandoval** — plugin de diseño vial DG-2018 para Civil 3D y **BIM_ROMS Topografía** para AutoCAD y Civil 3D **2024, 2025, 2026 y 2027**.
+**BIM_ROMS · Ing. Ronald Muro Sandoval** — plugin de diseño vial DG-2018 para Civil 3D y **BIM_ROMS_UTILIDADES** para AutoCAD y Civil 3D **2024, 2025, 2026 y 2027**.
 
 Plugin .NET (C#) para **Autodesk Civil 3D** que automatiza el flujo de diseño vial según el
 **Manual de Carreteras: Diseño Geométrico DG-2018 (Perú)**. Cubre todo el flujo: plantilla y estilos,
@@ -79,35 +79,36 @@ Salida: `src/VialPeru.Plugin/bin/Release/<versión>/`. Copie **toda la carpeta**
 
 El instalador vale para **AutoCAD y Civil 3D 2024, 2025, 2026 y 2027** con un solo paquete:
 
-1. Genere el paquete: `bash instalador/empaquetar.sh` → `instalador/salida/BIM_ROMS_C3D_Instalador.zip`.
-   Para un `.exe`, compile `instalador/BIM_ROMS_C3D.iss` con Inno Setup en Windows.
-2. En Windows: desbloquee el ZIP (Propiedades → Desbloquear), descomprímalo y ejecute `Instalar_BIM_ROMS_C3D.bat`.
-   Copia `BIM_ROMS_C3D.bundle` a `%APPDATA%\Autodesk\ApplicationPlugins`, que es una ubicación de confianza.
+1. Genere el paquete: `bash instalador/empaquetar.sh` → `instalador/salida/BIM_ROMS_Instalador.zip`.
+   Para un `.exe`, compile `instalador/BIM_ROMS.iss` con Inno Setup en Windows.
+2. En Windows: desbloquee el ZIP (Propiedades → Desbloquear), descomprímalo y ejecute `Instalar_BIM_ROMS.bat`.
+   Copia `BIM_ROMS.bundle` a `%APPDATA%\Autodesk\ApplicationPlugins`, que es una ubicación de confianza.
    No pide administrador.
-3. AutoCAD y Civil 3D cargan **BIM_ROMS Topografía**: pestaña de cinta y menú `BIM_ROMS Topografía` con los submenús
+3. AutoCAD y Civil 3D cargan **BIM_ROMS_UTILIDADES**: pestaña de cinta y menú `BIM_ROMS_UTILIDADES` con los submenús
    *1. Poligonales, Curvas y Replanteo*, *2. Cartografía y Láminas ISO* y *3. GNSS, Google Earth y Memorias Word*
-   (ver `instalador/LEEME.md`). Además, Civil 3D carga BIM_ROMS_C3D y crea:
-   - la **pestaña de cinta `BIM_ROMS_C3D`**: panel *BIM_ROMS* (abrir la ventana, licencia, ploteo y recrear la cinta) y un panel por módulo 0–9 (abrir la pestaña, acciones directas y la lista **Todas las acciones**);
-   - el **menú desplegable `BIM_ROMS_C3D`** en la barra de menús (`MENUBAR` = 1), con un submenú por módulo.
+   (ver `instalador/LEEME.md`). Además, Civil 3D carga BIM_ROMS_CARRETERAS y crea:
+   - la **pestaña de cinta `BIM_ROMS_CARRETERAS`**: panel *BIM_ROMS* (abrir la ventana, licencia, ploteo y recrear la cinta) y un panel por módulo 0–9 (abrir la pestaña, acciones directas y la lista **Todas las acciones**);
+   - el **menú desplegable `BIM_ROMS_CARRETERAS`** en la barra de menús (`MENUBAR` = 1), con un submenú por módulo.
 4. La primera vez se pide la **licencia BIM_ROMS** (clave enviada por BIM_ROMS, válida de 1 a 120 meses).
    Se guarda en `%APPDATA%\BIM_ROMS\licencia.dat`, ligada al equipo y usuario de Windows.
    Comando `BIM_ROMS_LICENCIA` para ver o renovar la licencia. La barra inferior muestra los días restantes.
 
-Desinstalar: `Desinstalar_BIM_ROMS_C3D.bat`. La licencia se conserva.
+Desinstalar: `Desinstalar_BIM_ROMS.bat`. La licencia se conserva.
 Carga manual sin instalador: `NETLOAD` → `BIM_ROMS_Topo.dll` (AutoCAD) o `BIM_ROMS_C3D.dll` (Civil 3D, carga también la topografía).
 
 ### Comandos
 
 | Comando | Qué hace |
 |---|---|
-| `BIM_ROMS_C3D`, `BRC3D`, `VIALDG2018` | Abre la ventana completa |
+| `BIM_ROMS_CARRETERAS` (y los nombres anteriores `BIM_ROMS_C3D`, `BRC3D`, `VIALDG2018`) | Abre la ventana completa de carreteras |
 | `BR_PLANTILLA` … `BR_PLOTEO` | Abre la pestaña 0 a 9: `BR_PLANTILLA`, `BR_PUNTOS`, `BR_ALINEAMIENTO`, `BR_PERFIL`, `BR_CORREDOR`, `BR_SECCIONES`, `BR_METRADOS`, `BR_MEMBRETES`, `BR_LAYOUTS`, `BR_PLOTEO` |
 | `BR_ACCION <botón>` | Pulsa un botón del formulario (p. ej. `BR_ACCION btnCrearTin`). Lo usan la cinta y el menú |
 | `PLOTMEMB` | Abre la pestaña de membretes |
 | `BR_CINTA` | Vuelve a crear la pestaña de cinta y el menú |
 | `BIM_ROMS_LICENCIA` | Licencia (la clave se escribe oculta) |
-| `TOPOPOLIG`, `TRAZAPOL`, `POLIG`, `ACOTACURVA`, `BOWDITCH`, `REPLANTEO`, `GRILLAUTM`, `NORTESC`, `LEYENDA`, `MEMBRETE`, `AUTOLAYOUT`, `IMPORTCSV`, `EXPORTGNSS`, `EXPORTKML`, `MEMORIAWORD` | BIM_ROMS Topografía (AutoCAD y Civil 3D) |
-| `BR_TOPO`, `BR_TOPO_CINTA` | Ventana de opciones de topografía; recrear su cinta y menú |
+| `TOPOPOLIG`, `TRAZAPOL`, `POLIG`, `ACOTACURVA`, `BOWDITCH`, `REPLANTEO`, `GRILLAUTM`, `NORTESC`, `LEYENDA`, `MEMBRETE`, `AUTOLAYOUT`, `IMPORTCSV`, `EXPORTGNSS`, `EXPORTKML`, `MEMORIAWORD` | BIM_ROMS_UTILIDADES (AutoCAD y Civil 3D) |
+| `BIM_ROMS_UTILIDADES`, `BR_TOPO`, `BR_TOPO_CINTA` | Ventana de BIM_ROMS_UTILIDADES; recrear su cinta y menú |
+| `PLANOPERIMETRICO` (`BR_PLANOPER`) | Plano perimétrico y de ubicación A3-A2-A1 (ver abajo) |
 
 La cinta, el menú y los comandos salen de una sola lista: `Core/CatalogoAcciones.cs`, con 67 acciones.
 Cada acción pulsa el botón del formulario, con los datos y opciones de esa pestaña.
@@ -129,7 +130,24 @@ Cada acción pulsa el botón del formulario, con los datos y opciones de esa pes
 7. **Metrados**: TN vs DATUM y capas estructurales → *Crear lista de materiales* → *Insertar tablas*
    → *REPORTE CONSOLIDADO*. Genera tablas en el espacio modelo, un `.xlsx` con 3 hojas y un `.csv`.
 
-## Novedades de BIM_ROMS_C3D
+## Novedades v1.6
+
+- **Nombres nuevos**: el plugin de carreteras se llama **BIM_ROMS_CARRETERAS** (antes BIM_ROMS_C3D) y el de topografía **BIM_ROMS_UTILIDADES** (antes BIM_ROMS Topografía). Pestañas de cinta, menús y ventanas usan los nombres nuevos.
+  - Los comandos anteriores (`BIM_ROMS_C3D`, `BRC3D`, `VIALDG2018`, `BR_TOPO`) siguen funcionando.
+  - Los nombres de las DLL no cambian (`BIM_ROMS_C3D.dll`, `BIM_ROMS_Topo.dll`), ni la licencia.
+  - El paquete se instala como `BIM_ROMS.bundle`; el instalador quita el `BIM_ROMS_C3D.bundle` anterior para que no se cargue dos veces.
+- **Plano perimétrico A3-A2-A1** (`PLANOPERIMETRICO`, BIM_ROMS_UTILIDADES): ventana oscura con secciones Plano, Polígono, Tabla, Grilla, Norte, Membrete y Etiquetas.
+  - **Aplicar** anota el predio en el modelo: vértices, marcadores, cotas exterior/interior, ángulos con arco o relleno, hatch.
+  - **Generar** crea el layout ISO con:
+    - el viewport perimétrico y el de ubicación, cada uno con su escala y su rotación;
+    - la grilla de coordenadas recortada al viewport, con 5 formatos de rótulo;
+    - el norte y los títulos;
+    - el cuadro de datos técnicos WGS-84 en 3 formatos;
+    - el membrete editable.
+  - Incluye las etiquetas de centroide y de leyenda.
+  - La geometría (escala ajustada, grilla girada, cuadro con totales) está en `VialPeru.Normativa/Poligonal/PlanoPerimetrico.cs` y tiene pruebas.
+
+## Novedades de BIM_ROMS_CARRETERAS
 
 **Alineamiento (pestaña 2)**
 - Grilla de curvas **por PI**: *Leer PIs* trae deflexión, curva actual, Rmín y Le mín DG-2018. En cada PI se elige
@@ -158,7 +176,7 @@ Cada acción pulsa el botón del formulario, con los datos y opciones de esa pes
   cada curva que cruza el recorrido recibe su elevación con el estilo mayor/menor elegido.
 
 **Membretes, layouts y ploteo (pestañas 7, 8 y 9) — sistema BIM_ROMS Ploteo y membretes integrado**
-- Comando directo: `PLOTMEMB` abre BIM_ROMS_C3D en la pestaña de membretes.
+- Comando directo: `PLOTMEMB` abre BIM_ROMS_CARRETERAS en la pestaña de membretes.
 - **7 · Membretes**: 20 estilos BIM_ROMS (cajetín derecho, franja inferior, franja vertical; doble marco,
   zonas, logo BIM_ROMS y tabla de revisiones) para 15 formatos (ISO A4–A0, ANSI A–E, ARCH A–E), horizontal o
   vertical, en mm a escala 1:1. Catálogo visual, bloques del dibujo o de una plantilla .dwg/.dwt externa,

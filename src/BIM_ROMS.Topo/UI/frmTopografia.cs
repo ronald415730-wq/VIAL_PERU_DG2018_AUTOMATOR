@@ -1,5 +1,5 @@
 // =====================================================================================
-//  Ventana "BIM_ROMS Topografía" (comando BR_TOPO): barra lateral con 4 módulos.
+//  Ventana "BIM_ROMS_UTILIDADES" (comando BR_TOPO): barra lateral con 4 módulos.
 //  1-3: tarjetas de los comandos del módulo + sus opciones (grilla de propiedades).
 //  4  : estilos, colores y capas (todas las opciones + color de cada capa BR-*).
 //  Los botones guardan las opciones y lanzan el comando en el dibujo activo.
@@ -55,7 +55,7 @@ namespace VialPeru.Plugin.UI
             pie.Controls.AddRange(new Control[] { cerrar, guardar, restablecer });
 
             Controls.Add(_tabs);
-            Controls.Add(Tema.CrearBarraLateral(_tabs, Tema.ModulosTopo, "BIM_ROMS Topografía  ·  AutoCAD / Civil 3D"));
+            Controls.Add(Tema.CrearBarraLateral(_tabs, Tema.ModulosTopo, "BIM_ROMS_UTILIDADES  ·  AutoCAD / Civil 3D"));
             Controls.Add(Tema.CrearEncabezado($"{CatalogoTopo.Nombre}", "Poligonales · cartografía ISO · GNSS · Google Earth · memorias Word  —  " + Licencia.Autor,
                                               "AutoCAD · Civil 3D", "🧭", Tema.ModulosTopo));
             Controls.Add(pie);
