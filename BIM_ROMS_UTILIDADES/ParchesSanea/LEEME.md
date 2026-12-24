@@ -15,3 +15,10 @@ Archivo: `Interfaz/Ventanas.cs`. Es una copia corregida del `Ventanas.cs` de SAN
 **Cómo aplicarlo:** reemplace `C:\BIM_ROMS_UTILIDADES\Interfaz\Ventanas.cs` (o la ruta donde lo tenga) por este archivo y vuelva a compilar SANEA. El resto del archivo no cambió.
 
 > ⚠ En este mismo archivo, `VentanaLicencia` lee el recurso `BimRoms.clave.pem` y genera el código de activación **en el equipo del cliente**. Eso significa que la clave privada viaja dentro de la DLL. Vea la sección de seguridad en `docs/INTEGRAR_EN_SANEA.md`. Ese código no se cambió aquí, para no romper las licencias ya emitidas: hay que rediseñarlo con usted.
+
+## Licencias v2 (clave privada fuera del plugin)
+
+- `App.cs` (en el Drive privado, no en este repo público) e `Interfaz/Ventanas.cs` usan ahora `Licencias/LicenciaSegura.cs`, que solo verifica con la clave pública.
+- Se eliminó el botón «Activar este equipo» con contraseña DNI_PLAN: firmaba licencias dentro del plugin con la clave privada incrustada.
+- «Desactivar este equipo» ya compila en 2024 (net48 no admite `File.Move` con 3 argumentos).
+- Pasos de migración: `docs/LICENCIAS_V2.md`.

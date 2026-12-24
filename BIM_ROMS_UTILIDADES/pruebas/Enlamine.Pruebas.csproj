@@ -8,6 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Core\Enlamine\*.cs" Link="Core\%(Filename).cs" />
+    <Compile Include="..\Licencias\*.cs" />
+    <!-- Generador interno: no está en el repositorio público; sus pruebas corren solo si la carpeta existe. -->
+    <Compile Include="..\GeneradorLicenciasV2\Firmador.cs;..\GeneradorLicenciasV2\PruebasLicencia.cs" Condition="Exists('..\GeneradorLicenciasV2\Firmador.cs')" />
     <EmbeddedResource Include="..\Recursos\peru_limites.txt.gz" LogicalName="BimRomsSanea.Enlamine.peru_limites.txt.gz" />
   </ItemGroup>
   <ItemGroup>

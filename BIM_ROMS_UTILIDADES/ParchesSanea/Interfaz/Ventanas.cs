@@ -179,7 +179,7 @@ namespace BimRomsSanea.Interfaz
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             Controls.Add(Estilo.Cabecera("Licencia BIM ROMS SANEA", "Licencia por equipo instalado"));
             string id = LicenciaCore.IdEquipo();
-            bool ok = App.EstadoLicencia == LicenciaCore.Estado.Valida;
+            bool ok = App.EstadoLicencia == LicenciaSegura.Estado.Valida;
             int y = 80;
             Label L(string t, Font f, Color c, int h = 24) { var l = new Label { Text = t, Font = f, ForeColor = c, Left = 20, Top = y, Width = 590, Height = h, BackColor = Color.Transparent }; Controls.Add(l); y += h + 4; return l; }
 
@@ -190,67 +190,37 @@ namespace BimRomsSanea.Interfaz
             bCopiar.Click += (s, e) => { Clipboard.SetText(id); bCopiar.Text = "¡Copiado!"; };
             Controls.Add(bCopiar); y += 46;
 
-            L("Estado: " + LicenciaCore.Mensaje(App.EstadoLicencia), new Font("Segoe UI Semibold", 12f), ok ? Color.FromArgb(74, 222, 128) : Color.FromArgb(251, 113, 133), 28);
-            if (App.Licencia != null && App.EstadoLicencia != LicenciaCore.Estado.NoExiste)
+            L("Estado: " + LicenciaSegura.Mensaje(App.EstadoLicencia), new Font("Segoe UI Semibold", 12f), ok ? Color.FromArgb(74, 222, 128) : Color.FromArgb(251, 113, 133), 28);
+            if (App.Licencia != null)
             {
                 L($"Cliente: {App.Licencia.Cliente}", Estilo.Normal, Estilo.Texto);
-                int dr = LicenciaCore.DiasRestantes(App.Licencia);
-                string plan = App.Licencia.Codigo != "" ? LicenciaCore.DescribirPlan(App.Licencia.Meses) : App.Licencia.Meses + " meses";
-                string resta = App.Licencia.Meses == LicenciaCore.PlanPermanente && App.Licencia.Codigo != "" ? "sin vencimiento" : dr >= 0 ? $"quedan {dr} días" : $"venció hace {-dr} días";
-                L($"Plan: {plan}   Emitida: {App.Licencia.Emision:dd/MM/yyyy}   Vence: {App.Licencia.Vence:dd/MM/yyyy}  ({resta})", Estilo.Normal, dr <= 15 ? Color.FromArgb(251, 191, 36) : Estilo.Texto);
+                int dr = LicenciaSegura.DiasRestantes(App.Licencia);
+                string resta = App.Licencia.Permanente ? "sin vencimiento" : dr >= 0 ? $"quedan {dr} días" : $"venció hace {-dr} días";
+                L($"Plan: {LicenciaSegura.DescribirPlan(App.Licencia.Plan)}   Emitida: {App.Licencia.Emision:dd/MM/yyyy}   " + (App.Licencia.Permanente ? "" : $"Vence: {App.Licencia.Vence:dd/MM/yyyy}  ") + $"({resta})", Estilo.Normal, !App.Licencia.Permanente && dr <= 15 ? Color.FromArgb(251, 191, 36) : Estilo.Texto);
             }
             y += 6;
             L("Para obtener o renovar su licencia envíe el ID de equipo a:", Estilo.Normal, Estilo.TextoSuave);
             L($"{Info.Autor} - {Info.Cip}", Estilo.Negrita, Estilo.Texto);
             L($"Tel./WhatsApp: {Info.Telefono}   Correo: {Info.Correo}", Estilo.Negrita, Estilo.Texto);
 
+            // (v2) Se eliminó «Activar este equipo» con contraseña: generaba licencias DENTRO del plugin con una
+            // clave privada incrustada. Ahora solo el generador interno del autor firma; aquí solo se verifica.
             y += 6;
-            L("Contraseña de licencia (DNI_PLAN: _12 meses, _15D días, _P permanente) — solo ESTE equipo:", Estilo.Normal, Estilo.TextoSuave);
-            var tPass = new TextBox { Left = 20, Top = y, Width = 300, Font = new Font("Consolas", 14f), BackColor = Estilo.Panel, ForeColor = Estilo.Texto, BorderStyle = BorderStyle.FixedSingle, UseSystemPasswordChar = true };
-            Controls.Add(tPass);
-            var cVer = new CheckBox { Text = "Mostrar", Left = 330, Top = y + 6, Width = 90, ForeColor = Estilo.TextoSuave, Font = Estilo.Normal };
-            cVer.CheckedChanged += (s, e) => tPass.UseSystemPasswordChar = !cVer.Checked;
-            Controls.Add(cVer);
-            var bPass = Estilo.Boton("Activar este equipo", Color.FromArgb(124, 58, 237)); bPass.Left = 430; bPass.Top = y - 2; bPass.Width = 170;
-            bPass.Click += (s, e) =>
-            {
-                if (!LicenciaCore.LeerDniMeses(tPass.Text, out _, out _)) { MessageBox.Show("Formato: DNI_12 (meses), DNI_15D (días de prueba) o DNI_P (permanente).", "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
-                try
-                {
-                    string pem;
-                    using (var st = typeof(VentanaLicencia).Assembly.GetManifestResourceStream("BimRoms.clave.pem"))
-                    using (var rd = new StreamReader(st)) pem = rd.ReadToEnd();
-                    string codigo = LicenciaCore.CrearCodigo(id, tPass.Text, pem, DateTime.Today);
-                    var lic = LicenciaCore.LeerCodigo(codigo) ?? throw new Exception("No se pudo verificar la licencia generada.");
-                    lic.Cliente = Environment.UserName + " @ " + Environment.MachineName;
-                    Directory.CreateDirectory(Rutas.Licencia);
-                    File.WriteAllText(Rutas.ArchivoLicencia, lic.Serializar());
-                    tPass.Clear();
-                    App.RevisarLicencia();
-                    MessageBox.Show($"Equipo {id} activado: {LicenciaCore.DescribirPlan(lic.Meses)}.\nVence: {lic.Vence:dd/MM/yyyy}\n\nLa licencia solo funciona en este equipo.", "BIM ROMS SANEA", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    Close();
-                }
-                catch (System.Security.Cryptography.CryptographicException) { tPass.Clear(); MessageBox.Show("Contraseña de licencia incorrecta.", "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-                catch (Exception ex) { MessageBox.Show("No se pudo activar: " + ex.Message, "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-            };
-            Controls.Add(bPass); y += 46;
-            AcceptButton = bPass;
-
-            y += 6;
-            L("Pegue aquí el CÓDIGO DE ACTIVACIÓN recibido (ROMS-XXXXX-...):", Estilo.Normal, Estilo.TextoSuave);
+            L("Pegue aquí el CÓDIGO DE ACTIVACIÓN recibido (ROMS2-…; puede pegar el mensaje completo):", Estilo.Normal, Estilo.TextoSuave);
             var tCod = new TextBox { Left = 20, Top = y, Width = 580, Height = 58, Multiline = true, Font = new Font("Consolas", 10.5f), BackColor = Estilo.Panel, ForeColor = Estilo.Texto, BorderStyle = BorderStyle.FixedSingle };
             Controls.Add(tCod);
             var bActivar = Estilo.Boton("Activar con código", Color.FromArgb(15, 118, 110)); bActivar.Left = 20; bActivar.Top = 592; bActivar.Width = 190;
             bActivar.Click += (s, e) =>
             {
-                var lic = LicenciaCore.LeerCodigo(tCod.Text);
-                if (lic == null) { MessageBox.Show("El código no es válido. Cópielo completo, tal como lo recibió.", "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                var lic = LicenciaSegura.LeerCodigo(tCod.Text, out var est);
+                if (lic == null) { MessageBox.Show(est == LicenciaSegura.Estado.Valida ? "El código no es válido." : LicenciaSegura.Mensaje(est) + ".\nCópielo completo, tal como lo recibió.", "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 if (!string.Equals(lic.IdEquipo, id, StringComparison.OrdinalIgnoreCase)) { MessageBox.Show("Este código fue generado para otro equipo (" + lic.IdEquipo + ").\nEnvíe el ID de ESTE equipo: " + id, "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
-                if (DateTime.Today > lic.Vence) { MessageBox.Show("El código ya venció el " + lic.Vence.ToString("dd/MM/yyyy") + ".", "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                var chk = LicenciaSegura.Comprobar(lic);
+                if (chk != LicenciaSegura.Estado.Valida) { MessageBox.Show(LicenciaSegura.Mensaje(chk) + ".", "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 Directory.CreateDirectory(Rutas.Licencia);
-                File.WriteAllText(Rutas.ArchivoLicencia, lic.Serializar());
+                File.WriteAllText(Rutas.ArchivoLicencia, lic.Codigo);
                 App.RevisarLicencia();
-                MessageBox.Show($"Licencia activada: {LicenciaCore.DescribirPlan(lic.Meses)}.\nVence: {lic.Vence:dd/MM/yyyy}", "BIM ROMS SANEA", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Licencia activada: {LicenciaSegura.DescribirPlan(lic.Plan)}." + (lic.Permanente ? "" : $"\nVence: {lic.Vence:dd/MM/yyyy}"), "BIM ROMS SANEA", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
             };
             Controls.Add(bActivar);
@@ -259,12 +229,12 @@ namespace BimRomsSanea.Interfaz
             {
                 using var od = new OpenFileDialog { Filter = "Licencia BIM ROMS (*.lic)|*.lic", Title = "Seleccione su licencia" };
                 if (od.ShowDialog() != DialogResult.OK) return;
-                var est = LicenciaCore.Validar(od.FileName, out _);
-                if (est != LicenciaCore.Estado.Valida) { MessageBox.Show(LicenciaCore.Mensaje(est), "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                var est = LicenciaSegura.Validar(od.FileName, out _);
+                if (est != LicenciaSegura.Estado.Valida) { MessageBox.Show(LicenciaSegura.Mensaje(est), "Licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 Directory.CreateDirectory(Rutas.Licencia);
                 File.Copy(od.FileName, Rutas.ArchivoLicencia, true);
                 App.RevisarLicencia();
-                MessageBox.Show("Licencia instalada correctamente.\nVence: " + App.Licencia.Vence.ToString("dd/MM/yyyy"), "BIM ROMS SANEA", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Licencia instalada correctamente." + (App.Licencia.Permanente ? "" : "\nVence: " + App.Licencia.Vence.ToString("dd/MM/yyyy")), "BIM ROMS SANEA", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
             };
             var bCerrar = Estilo.Boton("Cerrar", Color.FromArgb(71, 85, 105)); bCerrar.Left = 480; bCerrar.Top = 592; bCerrar.Width = 120;
@@ -284,14 +254,14 @@ namespace BimRomsSanea.Interfaz
                 if (!File.Exists(Rutas.ArchivoLicencia)) { MessageBox.Show("No hay licencia instalada.", "Licencia"); return; }
                 if (MessageBox.Show("¿Quitar la licencia de este equipo?\nSe guardará una copia en 08_LICENCIA\\DESACTIVADAS por si desea reactivarla.", "Desactivar", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
                 string dir = Path.Combine(Rutas.Licencia, "DESACTIVADAS"); Directory.CreateDirectory(dir);
-                File.Move(Rutas.ArchivoLicencia, Path.Combine(dir, $"BIM_ROMS_SANEA_{DateTime.Now:yyyyMMdd_HHmm}.lic"), true);
+                string dest = Path.Combine(dir, $"BIM_ROMS_SANEA_{DateTime.Now:yyyyMMdd_HHmmss}.lic"); File.Copy(Rutas.ArchivoLicencia, dest, true); File.Delete(Rutas.ArchivoLicencia);   // compatible con 2024 (net48)
                 App.RevisarLicencia(); MessageBox.Show("Equipo desactivado.", "Licencia"); Close();
             };
             var bSop = Estilo.Boton("Copiar datos soporte", Color.FromArgb(71, 85, 105)); bSop.Left = 420; bSop.Top = 636; bSop.Width = 180;
             bSop.Click += (s, e) =>
             {
                 var l = App.Licencia;
-                Clipboard.SetText($"BIM ROMS SANEA {Info.Version}\nID equipo: {id}\nPC: {Environment.MachineName} / {Environment.UserName}\nEstado: {LicenciaCore.Mensaje(App.EstadoLicencia)}" +
+                Clipboard.SetText($"BIM ROMS SANEA {Info.Version}\nID equipo: {id}\nPC: {Environment.MachineName} / {Environment.UserName}\nEstado: {LicenciaSegura.Mensaje(App.EstadoLicencia)}" +
                     (l != null ? $"\nCliente: {l.Cliente}\nVence: {l.Vence:dd/MM/yyyy}" : ""));
                 bSop.Text = "¡Copiado!";
             };

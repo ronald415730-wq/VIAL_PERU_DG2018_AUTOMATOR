@@ -4,3 +4,9 @@ obj/
 .vs/
 instalador/salida/
 BIM_ROMS_UTILIDADES/BIM_ROMS_SANEA.bundle/Contents/20*/
+
+# Generador de licencias: uso interno del autor (se guarda en Drive privado, nunca en este repo público)
+BIM_ROMS_UTILIDADES/GeneradorLicenciasV2/
+*.pem
+*.lic
+BIM_ROMS_UTILIDADES/ParchesSanea/App.cs
