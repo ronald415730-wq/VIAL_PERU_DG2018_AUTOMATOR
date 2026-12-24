@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="DG2018.json" LogicalName="VialPeru.Normativa.DG2018.json" />
+    <!-- Límites INEI simplificados (departamento, provincia, distrito) para el plano de ubicación -->
+    <EmbeddedResource Include="Recursos\peru_limites.txt.gz" LogicalName="VialPeru.Normativa.peru_limites.txt.gz" />
     <None Include="DG2018.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

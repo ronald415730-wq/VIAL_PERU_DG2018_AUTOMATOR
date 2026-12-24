@@ -109,6 +109,7 @@ Carga manual sin instalador: `NETLOAD` → `BIM_ROMS_Topo.dll` (AutoCAD) o `BIM_
 | `TOPOPOLIG`, `TRAZAPOL`, `POLIG`, `ACOTACURVA`, `BOWDITCH`, `REPLANTEO`, `GRILLAUTM`, `NORTESC`, `LEYENDA`, `MEMBRETE`, `AUTOLAYOUT`, `IMPORTCSV`, `EXPORTGNSS`, `EXPORTKML`, `MEMORIAWORD` | BIM_ROMS_UTILIDADES (AutoCAD y Civil 3D) |
 | `BIM_ROMS_UTILIDADES`, `BR_TOPO`, `BR_TOPO_CINTA` | Ventana de BIM_ROMS_UTILIDADES; recrear su cinta y menú |
 | `PLANOPERIMETRICO` (`BR_PLANOPER`) | Plano perimétrico y de ubicación A3-A2-A1 (ver abajo) |
+| `LAMINAAUTO` (`BR_LAMINAS`) | Láminas automáticas: seleccione uno o varios predios (o una capa) y genera una lámina por predio |
 
 La cinta, el menú y los comandos salen de una sola lista: `Core/CatalogoAcciones.cs`, con 67 acciones.
 Cada acción pulsa el botón del formulario, con los datos y opciones de esa pestaña.
@@ -129,6 +130,15 @@ Cada acción pulsa el botón del formulario, con los datos y opciones de esa pes
    *Crear vistas de sección* (con plantilla de láminas, en modo producción).
 7. **Metrados**: TN vs DATUM y capas estructurales → *Crear lista de materiales* → *Insertar tablas*
    → *REPORTE CONSOLIDADO*. Genera tablas en el espacio modelo, un `.xlsx` con 3 hojas y un `.csv`.
+
+## Novedades v1.7
+
+- **Láminas automáticas por lote** (`LAMINAAUTO`): solo seleccionando la poligonal (una, varias o toda una capa) crea por cada predio el layout completo: anotaciones, viewport perimétrico con grilla y norte, ubicación, cuadro técnico, escala gráfica y membrete. Láminas PU-01, PU-02… con correlativo.
+- Formato **AUTO** (la hoja más pequeña donde entra el predio) y **giro automático** por rectángulo de área mínima (como el enlaminado de SANEA).
+- **Norte magnético** en 4 estilos (Flecha, Estrella, Mono de Nasca, Colibrí de Nasca) con color, esquina y tamaño para el perimétrico y la ubicación.
+- **Mapa de ubicación del Perú**: provincia con distritos, distrito resaltado y recuadro del departamento; región, provincia, distrito y **ubigeo** automáticos en el membrete. Límites INEI simplificados (fuente: proyecto público `juaneladio/peru-geojson`, sin licencia declarada): sirven para ubicación, no para deslindes.
+- Rótulo del lote: el texto dentro del polígono se usa como `{LOTE}` en el membrete y en el texto del predio; también `{AREA}`, `{PERIMETRO}` y `{LAMINA}`.
+- Cotas y ángulos ocultos en el viewport de ubicación.
 
 ## Novedades v1.6
 

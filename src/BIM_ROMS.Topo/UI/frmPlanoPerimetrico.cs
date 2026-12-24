@@ -64,7 +64,7 @@ namespace VialPeru.Plugin.UI
             lista.Controls.Add(new Label { Height = 12, Width = 10 }); lista.Controls.Add(sel);
             _lateral.Controls.Add(lista); _lateral.Controls.Add(tit);
 
-            _btnGenerar = BotonGradiente("🗎  Generar Plano " + C.Formato, 190, 40);
+            _btnGenerar = BotonGradiente(TextoGenerar(), 200, 40);
             _btnGenerar.Location = new Point(12, 11);
             _btnGenerar.Click += (s, e) => Lanzar("BR_PLANO_GENERAR");
             var apl = BotonPlano("✓  Aplicar", 110, 40); apl.Anchor = AnchorStyles.Right | AnchorStyles.Top;
@@ -102,7 +102,7 @@ namespace VialPeru.Plugin.UI
                 bool act = (string)b.Tag == _seccion;
                 b.BackColor = act ? Activo : Fondo; b.ForeColor = act ? Color.White : Texto;
             }
-            _btnGenerar.Text = "🗎  Generar Plano " + C.Formato;
+            _btnGenerar.Text = TextoGenerar();
             _flujo = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = Fondo, Dock = DockStyle.Top };
             _contenido.Controls.Add(_flujo);
             switch (_seccion)
@@ -118,6 +118,8 @@ namespace VialPeru.Plugin.UI
             _contenido.ResumeLayout();
         }
 
+        private static string TextoGenerar() => "🗎  Generar Plano " + (string.Equals(C.Formato, "AUTO", StringComparison.OrdinalIgnoreCase) ? "AUTO" : C.Formato);
+
         private int Ancho => Math.Max(360, _contenido.ClientSize.Width - 34);
 
         // ------------------------------ Plano ------------------------------
@@ -127,10 +129,20 @@ namespace VialPeru.Plugin.UI
             if (t == 0)
             {
                 var c = Card("▦", "HOJA Y LÁMINA");
-                Fila(c, "Formato", Segmentado(new[] { "A3", "A2", "A1" }, Array.IndexOf(new[] { "A3", "A2", "A1" }, C.Formato), i => { C.Formato = new[] { "A3", "A2", "A1" }[i]; _btnGenerar.Text = "🗎  Generar Plano " + C.Formato; }));
+                string[] fmts = { "AUTO", "A3", "A2", "A1" };
+                int fsel = Math.Max(0, Array.FindIndex(fmts, x => string.Equals(x, C.Formato, StringComparison.OrdinalIgnoreCase)));
+                Fila(c, "Formato", Segmentado(fmts, fsel, i => { C.Formato = fmts[i]; _btnGenerar.Text = TextoGenerar(); Construir(); }));
+                if (fsel == 0) Fila(c, "Escala máxima en AUTO   1 :", ComboEscala(C.EscalaMaxima, v => C.EscalaMaxima = v));
                 Fila(c, "Lámina (layout)", Caja(C.Lamina, v => C.Lamina = v, 140));
-                Fila(c, "Esquema de ubicación", Interruptor(C.Ubicacion, v => C.Ubicacion = v));
-                Nota(c, "Los tamaños se indican en mm para A3; en A2 y A1 se amplían en proporción a la hoja.");
+                Fila(c, "Giro automático (mejor ajuste)", Interruptor(C.GiroAutomatico, v => C.GiroAutomatico = v));
+                Fila(c, "Rótulo del lote como {LOTE}", Interruptor(C.UsarRotuloLote, v => C.UsarRotuloLote = v));
+                Nota(c, "Generar pide uno o varios predios (o toda una capa: LOTE, MANZANA…) y crea una lámina por predio: PU-01, PU-02… AUTO usa la hoja más pequeña donde el predio entra a la escala máxima. El giro automático deja el lado largo del predio horizontal.");
+                var u = Card("⌖", "UBICACIÓN", C.Ubicacion, v => C.Ubicacion = v);
+                Fila(u, "Tipo", Segmentado(new[] { "Viewport del dibujo", "Mapa del Perú" }, C.UbicacionModo, i => C.UbicacionModo = i));
+                Fila(u, "Región, provincia, distrito y ubigeo automáticos", Interruptor(C.UbicacionAutomatica, v => C.UbicacionAutomatica = v));
+                Fila(u, "Ocultar cotas y ángulos en la ubicación", Interruptor(C.CongelarAnotacionesEnUbicacion, v => C.CongelarAnotacionesEnUbicacion = v));
+                Fila(u, "Escala gráfica en el perimétrico", Interruptor(C.EscalaGrafica, v => C.EscalaGrafica = v));
+                Nota(u, "El mapa del Perú dibuja la provincia con sus distritos (límites INEI simplificados) y marca el predio. Usa la zona UTM de BR_TOPO.");
             }
             else if (t == 1)
             {
@@ -323,9 +335,25 @@ namespace VialPeru.Plugin.UI
             int t = Subtabs("Norte", new[] { ("⮝", "Símbolo"), ("⟳", "Rotación") });
             if (t == 0)
             {
-                var c = Card("⮝", "NORTE", C.Norte, v => C.Norte = v);
-                Fila(c, "Tamaño", Paso(C.TamNorte, 1, v => C.TamNorte = v, "mm"));
-                Nota(c, "Se dibuja arriba a la izquierda del perimétrico y arriba a la derecha de la ubicación, girado con la vista.");
+                var c = Card("⮝", "NORTE MAGNÉTICO");
+                var estilos = new FlowLayoutPanel { AutoSize = true, BackColor = Tarjeta, Margin = new Padding(0, 2, 0, 6) };
+                for (int i = 0; i < Nortes.Nombres.Length; i++)
+                {
+                    int k = i;
+                    var pn = new Panel { Size = new Size(96, 112), BackColor = Tarjeta, Margin = new Padding(0, 0, 8, 0), Cursor = Cursors.Hand };
+                    pn.Paint += (s2, e2) => DibujarNorte(e2.Graphics, k, C.EstiloNorte == k, pn.ClientRectangle);
+                    pn.Click += (s2, e2) => { C.EstiloNorte = k; estilos.Controls.Cast<Control>().ToList().ForEach(x => x.Invalidate()); };
+                    estilos.Controls.Add(pn);
+                }
+                c.Controls.Add(estilos);
+                Fila(c, "Color", ColorAci(C.ColorNorte, v => C.ColorNorte = v));
+                var pc = Card("🗋", "PERIMÉTRICO", C.Norte, v => C.Norte = v);
+                Fila(pc, "Posición", SelectorEsquina(C.PosNortePerimetrico, v => C.PosNortePerimetrico = v));
+                Fila(pc, "Tamaño", Paso(C.TamNorte, 1, v => C.TamNorte = v, "mm"));
+                var uc = Card("⌖", "UBICACIÓN", C.NorteUbicacion, v => C.NorteUbicacion = v);
+                Fila(uc, "Posición", SelectorEsquina(C.PosNorteUbicacion, v => C.PosNorteUbicacion = v));
+                Fila(uc, "Tamaño", Paso(C.TamNorteUbicacion, 1, v => C.TamNorteUbicacion = v, "mm"));
+                Nota(uc, "El norte gira solo con la vista (giro manual o automático).");
                 return;
             }
             VistaViewport();
@@ -391,6 +419,7 @@ namespace VialPeru.Plugin.UI
             Campo("Ubigeo", C.Ubigeo, v => C.Ubigeo = v);
             Campo("Lámina", C.Lamina, v => C.Lamina = v);
             Campo("Fecha (vacío = mes actual)", C.Fecha, v => C.Fecha = v);
+            Nota(d, "En Plano, Dirección y el texto del predio puede usar {LOTE} (texto del lote dentro del polígono), {AREA}, {PERIMETRO} y {LAMINA}. Región, provincia, distrito y ubigeo vacíos se completan con el mapa del Perú.");
         }
 
         // ------------------------------ Etiquetas ------------------------------
@@ -445,6 +474,54 @@ namespace VialPeru.Plugin.UI
                 g.FillRectangle(Brushes.Khaki, 118, 54, 14, 7);
                 g.FillPolygon(Brushes.Black, new[] { new Point(125, 67), new Point(129, 79), new Point(125, 76), new Point(121, 79) });
             }
+        }
+
+        private static void DibujarNorte(Graphics g, int estilo, bool sel, Rectangle r)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var caja = new Rectangle(6, 4, r.Width - 12, 80);
+            using (var pth = Tema.Redondeado(caja, 8))
+            {
+                using var bf = new SolidBrush(Color.FromArgb(24, 24, 32)); g.FillPath(bf, pth);
+                using var pb = new Pen(sel ? Morado : Borde, sel ? 2.2f : 1f); g.DrawPath(pb, pth);
+            }
+            var f = Nortes.Forma(estilo);
+            float cx = caja.X + caja.Width / 2f, cy = caja.Y + caja.Height / 2f + 4, k = 58;
+            PointF Pt((double X, double Y) q) => new PointF(cx + (float)q.X * k, cy - (float)q.Y * k);
+            foreach (var rr in f.Rellenos) if (rr.Count >= 3) g.FillPolygon(Brushes.White, rr.Select(Pt).ToArray());
+            using (var pl = new Pen(Color.White, 1.3f)) foreach (var l in f.Lineas) if (l.Count >= 2) g.DrawLines(pl, l.Select(Pt).ToArray());
+            var pn = Pt(f.PosN);
+            TextRenderer.DrawText(g, "N", new Font("Segoe UI", 7f, FontStyle.Bold), new Point((int)pn.X - 5, (int)pn.Y - 9), Color.White);
+            if (sel) g.FillEllipse(new SolidBrush(Morado), caja.Right - 12, caja.Y - 3, 12, 12);
+            TextRenderer.DrawText(g, Nortes.Nombres[estilo], new Font("Segoe UI", 8f, sel ? FontStyle.Bold : FontStyle.Regular), new Rectangle(0, 88, r.Width, 22), sel ? Color.White : Tenue, TextFormatFlags.HorizontalCenter);
+        }
+
+        /// <summary>Recuadro con las 4 esquinas: 0 sup. izq., 1 sup. der., 2 inf. izq., 3 inf. der.</summary>
+        private static Control SelectorEsquina(int valor, Action<int> alCambiar)
+        {
+            int v = valor;
+            var p = new Panel { Size = new Size(96, 56), BackColor = Tarjeta, Cursor = Cursors.Hand };
+            Rectangle Marco() => new Rectangle(12, 8, 72, 40);
+            PointF Centro(int k) { var m = Marco(); return new PointF(k % 2 == 0 ? m.X : m.Right, k < 2 ? m.Y : m.Bottom); }
+            p.Paint += (s, e) =>
+            {
+                var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+                using var pm = new Pen(Borde, 1.2f); g.DrawRectangle(pm, Marco());
+                for (int k = 0; k < 4; k++)
+                {
+                    var c = Centro(k);
+                    if (k == v) { using var br = new LinearGradientBrush(new RectangleF(c.X - 7, c.Y - 7, 14, 14), Morado, Rosa, 45f); g.FillEllipse(br, c.X - 7, c.Y - 7, 14, 14); }
+                    else { using var pc = new Pen(Tenue, 1.4f); g.DrawEllipse(pc, c.X - 6, c.Y - 6, 12, 12); }
+                }
+                TextRenderer.DrawText(g, "N", new Font("Segoe UI", 7.5f, FontStyle.Bold), Marco(), Tenue, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            };
+            p.MouseClick += (s, e) =>
+            {
+                int mejor = 0; double dmin = double.MaxValue;
+                for (int k = 0; k < 4; k++) { var c = Centro(k); double d = (c.X - e.X) * (c.X - e.X) + (c.Y - e.Y) * (c.Y - e.Y); if (d < dmin) { dmin = d; mejor = k; } }
+                v = mejor; alCambiar(v); p.Invalidate();
+            };
+            return p;
         }
 
         // =====================================================================

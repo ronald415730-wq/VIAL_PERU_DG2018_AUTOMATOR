@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
@@ -81,43 +82,115 @@ namespace VialPeru.Plugin.Topo
 
         private static string Origen(Poligono p) => "PP|" + p.Id.Handle;
 
-        /// <summary>Factor modelo por mm de papel del viewport perimétrico.</summary>
-        private static double KModelo => P.TextosSegunEscala ? P.EscalaPerimetrico / 1000.0 : 1.0;
+        /// <summary>Datos de una lámina: se calculan por lote con las opciones de la ventana.</summary>
+        private sealed class Ficha
+        {
+            public Poligono Pol;
+            public string Formato, Lamina, Lote = "";
+            public int Escala, Numero = 1;
+            public double Giro;
+            public string Region = "", Provincia = "", Distrito = "", Ubigeo = "";
+            public Ambito Dep, Prov, Dist;
+            public double Lon, Lat;
+        }
+
+        private static double K(int escala) => P.TextosSegunEscala ? escala / 1000.0 : 1.0;
+
+        /// <summary>Formato, giro, escala, ubicación INEI y nombre de lámina del lote.</summary>
+        private static Ficha Calcular(Poligono pol, int numero, string lote, bool enLote)
+        {
+            var fi = new Ficha { Pol = pol, Numero = numero, Lote = lote ?? "" };
+            fi.Giro = P.GiroAutomatico ? LaminaCatastral.GiroOptimo(pol.P) : P.GiroPerimetrico;
+            string fmt = (P.Formato ?? "A3").Trim().ToUpperInvariant();
+            if (fmt == "AUTO")
+            {
+                var (ff, e) = LaminaCatastral.FormatoAuto(pol.P, fi.Giro, Math.Max(50, P.EscalaMaxima));
+                fi.Formato = ff; fi.Escala = e;
+            }
+            else
+            {
+                fi.Formato = LaminaCatastral.Formatos.Contains(fmt) ? fmt : "A3";
+                if (P.AjustarAlPoligono)
+                {
+                    var (vw, vh) = LaminaCatastral.VentanaPerimetrica(fi.Formato);
+                    var (w, h) = PlanoPerimetrico.TamanoGirado(pol.P, fi.Giro);
+                    fi.Escala = PlanoPerimetrico.EscalaAjustada(w, h, vw, vh, 0.70);
+                }
+                else fi.Escala = Math.Max(1, P.EscalaPerimetrico);
+            }
+            fi.Lamina = NombreLamina(numero, enLote);
+
+            // Ubicación política (INEI) a partir del centroide
+            var t = ConfigTopo.Actual;
+            fi.Region = P.Region; fi.Provincia = P.Provincia; fi.Distrito = P.Distrito; fi.Ubigeo = P.Ubigeo;
+            try
+            {
+                var (lat, lon) = Topografia.UtmAGeo(pol.Centro.X, pol.Centro.Y, t.ZonaUTM, t.HemisferioSur);
+                fi.Lat = lat; fi.Lon = lon;
+                if (P.UbicacionAutomatica || P.UbicacionModo == 1)
+                {
+                    var (d, pr, di) = MapaPeru.Localizar(lon, lat);
+                    fi.Dep = d; fi.Prov = pr; fi.Dist = di;
+                    if (P.UbicacionAutomatica)
+                    {
+                        if (string.IsNullOrWhiteSpace(fi.Region) && d != null) fi.Region = d.Nombre;
+                        if (string.IsNullOrWhiteSpace(fi.Provincia) && pr != null) fi.Provincia = pr.Nombre;
+                        if (string.IsNullOrWhiteSpace(fi.Distrito) && di != null) fi.Distrito = di.Nombre;
+                        if (string.IsNullOrWhiteSpace(fi.Ubigeo) && di != null) fi.Ubigeo = di.Codigo;
+                    }
+                }
+            }
+            catch { /* coordenadas fuera de rango: se usan los datos escritos */ }
+            if (string.IsNullOrWhiteSpace(fi.Region)) fi.Region = t.Departamento;
+            if (string.IsNullOrWhiteSpace(fi.Provincia)) fi.Provincia = t.Provincia;
+            if (string.IsNullOrWhiteSpace(fi.Distrito)) fi.Distrito = t.Distrito;
+            return fi;
+        }
+
+        /// <summary>Lámina simple: el nombre escrito. En lote: prefijo + correlativo (PU-01 → PU-01, PU-02…).</summary>
+        private static string NombreLamina(int numero, bool enLote)
+        {
+            string baseN = string.IsNullOrWhiteSpace(P.Lamina) ? "PU-01" : P.Lamina.Trim();
+            if (!enLote) return baseN;
+            var m = Regex.Match(baseN, @"^(.*?)(\d+)$");
+            if (!m.Success) return baseN + "-" + numero.ToString("00");
+            int ini = int.Parse(m.Groups[2].Value);
+            return m.Groups[1].Value + (ini + numero - 1).ToString(new string('0', m.Groups[2].Value.Length));
+        }
+
+        /// <summary>Reemplaza {LOTE}, {AREA}, {PERIMETRO} y {LAMINA} en los textos del membrete y del predio.</summary>
+        private static string Campos(string s, Ficha fi) => (s ?? "")
+            .Replace("{LOTE}", fi.Lote).Replace("{AREA}", F(fi.Pol.Area, 2) + " m²")
+            .Replace("{PERIMETRO}", F(fi.Pol.Perimetro, 2) + " m").Replace("{LAMINA}", fi.Lamina);
 
         // =====================================================================
         //  APLICAR: anotaciones del polígono en el modelo
         // =====================================================================
         public static void Aplicar()
         {
+            Ficha fi;
             bool hayLayout;
             using (var tr = Doc.TransactionManager.StartTransaction())
             {
                 var pol = Obtener(tr);
                 if (pol == null) return;
-                AjustarEscala(pol);
-                Anotar(tr, pol);
-                hayLayout = LayoutManager.Current.LayoutExists(NombreLayout());
+                fi = Calcular(pol, 1, RotuloLote(tr, pol, Textos(tr)), false);
+                Anotar(tr, fi);
+                hayLayout = LayoutManager.Current.LayoutExists(fi.Lamina);
                 tr.Commit();
-                Log.Info($"Anotaciones del predio actualizadas (1/{P.EscalaPerimetrico}).");
             }
-            if (hayLayout) Generar(false);
+            P.EscalaPerimetrico = fi.Escala; ConfigPlano.Guardar();
+            Log.Info($"Anotaciones del predio actualizadas (1/{fi.Escala}).");
+            if (hayLayout) { CrearLayout(fi); LayoutManager.Current.CurrentLayout = fi.Lamina; }
         }
 
-        private static void AjustarEscala(Poligono pol)
+        private static void Anotar(Transaction tr, Ficha fi)
         {
-            if (!P.AjustarAlPoligono) return;
-            var g = Geometria(P.Formato);
-            var (w, h) = PlanoPerimetrico.TamanoGirado(pol.P, P.GiroPerimetrico);
-            P.EscalaPerimetrico = PlanoPerimetrico.EscalaAjustada(w, h, g.Vp.Ancho, g.Vp.Alto, 0.70);
-            ConfigPlano.Guardar();
-        }
-
-        private static void Anotar(Transaction tr, Poligono pol)
-        {
+            var pol = fi.Pol;
             var ms = Modelo(tr);
             string org = Origen(pol);
             BorrarAnotaciones(tr, new[] { org });
-            double k = KModelo;
+            double k = K(fi.Escala);
             var arial = Arial(tr);
             int n = pol.P.Count;
             bool antihorario = Topografia.AreaConSigno(pol.P) > 0;
@@ -219,8 +292,9 @@ namespace VialPeru.Plugin.Topo
             }
 
             // Texto en el centro del predio (p. ej. número de lote)
-            if (!string.IsNullOrWhiteSpace(P.TextoPredio))
-                Texto(tr, ms, P.TextoPredio, new Point3d(pol.Centro.X, pol.Centro.Y, 0), P.TamTextoPredio * k, arial, CapaVert, org).Color = Aci(P.ColorPoligono);
+            string tp = Campos(P.TextoPredio, fi);
+            if (!string.IsNullOrWhiteSpace(tp))
+                Texto(tr, ms, tp, new Point3d(pol.Centro.X, pol.Centro.Y, 0), P.TamTextoPredio * k, arial, CapaVert, org).Color = Aci(P.ColorPoligono);
         }
 
         private static double Legible(double rad)
@@ -257,28 +331,126 @@ namespace VialPeru.Plugin.Topo
             return g;
         }
 
-        private static string NombreLayout() => string.IsNullOrWhiteSpace(P.Lamina) ? "PU-01" : P.Lamina.Trim();
-
         // =====================================================================
-        //  GENERAR: layout completo
+        //  Rótulo del lote: el texto más alto dentro del polígono (LOTE 5, 12, MZ A LT 3…)
         // =====================================================================
-        public static void Generar() => Generar(true);
+        private sealed class TextoModelo { public string S; public double X, Y, H; }
 
-        private static void Generar(bool anotar)
+        private static List<TextoModelo> Textos(Transaction tr)
         {
-            var g = Geometria(P.Formato);
-            double f = g.F;
-            Poligono pol;
+            var r = new List<TextoModelo>();
+            if (!P.UsarRotuloLote) return r;
+            foreach (ObjectId id in Modelo(tr))
+            {
+                if (id.IsErased) continue;
+                var cls = id.ObjectClass.DxfName;
+                if (cls != "TEXT" && cls != "MTEXT") continue;
+                var e = (Entity)tr.GetObject(id, OpenMode.ForRead);
+                if (e.Layer.StartsWith("BR-PLANO-", StringComparison.OrdinalIgnoreCase)) continue;
+                if (e is DBText t && !string.IsNullOrWhiteSpace(t.TextString))
+                {
+                    var q = t.Justify == AttachmentPoint.BaseLeft ? t.Position : t.AlignmentPoint;
+                    r.Add(new TextoModelo { S = t.TextString.Trim(), X = q.X, Y = q.Y, H = t.Height });
+                }
+                else if (e is MText m && !string.IsNullOrWhiteSpace(m.Text))
+                    r.Add(new TextoModelo { S = m.Text.Replace("\r", " ").Replace("\n", " ").Trim(), X = m.Location.X, Y = m.Location.Y, H = m.TextHeight });
+            }
+            return r;
+        }
+
+        private static string RotuloLote(Transaction tr, Poligono pol, List<TextoModelo> textos)
+        {
+            if (textos == null || textos.Count == 0) return "";
+            double x0 = pol.P.Min(q => q.X), x1 = pol.P.Max(q => q.X), y0 = pol.P.Min(q => q.Y), y1 = pol.P.Max(q => q.Y);
+            var t = textos.Where(q => q.X >= x0 && q.X <= x1 && q.Y >= y0 && q.Y <= y1 && LaminaCatastral.Contiene(pol.P, q.X, q.Y))
+                          .OrderByDescending(q => q.H).FirstOrDefault();
+            return t?.S ?? "";
+        }
+
+        // =====================================================================
+        //  GENERAR: selección de uno o varios predios → una lámina por predio
+        // =====================================================================
+        private static List<ObjectId> SeleccionarPredios()
+        {
+            var filtro = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LWPOLYLINE,POLYLINE") });
+            var imp = Ed.SelectImplied();
+            if (imp.Status == PromptStatus.OK && imp.Value.Count > 0)
+            {
+                Ed.SetImpliedSelection(new ObjectId[0]);
+                return imp.Value.GetObjectIds().Where(i => i.ObjectClass.DxfName.EndsWith("POLYLINE")).ToList();
+            }
+            var pk = new PromptKeywordOptions("\nPredios a enlaminar [Seleccionar/Capa] <Seleccionar>: ");
+            pk.Keywords.Add("Seleccionar"); pk.Keywords.Add("Capa"); pk.Keywords.Default = "Seleccionar"; pk.AllowNone = true;
+            var rk = Ed.GetKeywords(pk);
+            if (rk.Status == PromptStatus.Cancel) return new List<ObjectId>();
+            if (rk.Status == PromptStatus.OK && rk.StringResult == "Capa")
+            {
+                var pe = new PromptEntityOptions("\nSeleccione un predio de la capa a enlaminar (LOTE, MANZANA, PARCELA…): ");
+                pe.SetRejectMessage("\nDebe ser una polilínea.");
+                pe.AddAllowedClass(typeof(Polyline), true); pe.AddAllowedClass(typeof(Polyline2d), true);
+                var re = Ed.GetEntity(pe);
+                if (re.Status != PromptStatus.OK) return new List<ObjectId>();
+                string capa;
+                using (var tr = Doc.TransactionManager.StartOpenCloseTransaction()) capa = ((Entity)tr.GetObject(re.ObjectId, OpenMode.ForRead)).Layer;
+                var todo = Ed.SelectAll(new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LWPOLYLINE,POLYLINE"), new TypedValue((int)DxfCode.LayerName, capa) }));
+                Log.Info($"Capa {capa}: {(todo.Status == PromptStatus.OK ? todo.Value.Count : 0)} polilíneas.");
+                return todo.Status == PromptStatus.OK ? todo.Value.GetObjectIds().ToList() : new List<ObjectId>();
+            }
+            var sel = Ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nSeleccione las polilíneas cerradas de los predios: " }, filtro);
+            return sel.Status == PromptStatus.OK ? sel.Value.GetObjectIds().ToList() : new List<ObjectId>();
+        }
+
+        /// <summary>Selecciona los predios y genera, para cada uno, anotaciones y lámina completa.</summary>
+        public static void Generar()
+        {
+            var ids = SeleccionarPredios();
+            if (ids.Count == 0) { Log.Info("No se seleccionó ninguna polilínea."); return; }
+            var fichas = new List<Ficha>();
             using (var tr = Doc.TransactionManager.StartTransaction())
             {
-                pol = Obtener(tr);
-                if (pol == null) return;
-                AjustarEscala(pol);
-                if (anotar) Anotar(tr, pol);
+                var textos = Textos(tr);
+                var pols = new List<(Poligono Pol, string Lote)>();
+                foreach (var id in ids)
+                {
+                    var pol = modPoligonal.Preparar(tr, id, "PREDIO");
+                    if (pol == null || !pol.Cerrado || pol.P.Count < 3) continue;
+                    pol.Vertices = PlanoPerimetrico.NombresVertices(pol.P.Count, P.VerticesLetras, P.PrefijoVertice ?? "");
+                    pols.Add((pol, RotuloLote(tr, pol, textos)));
+                }
+                if (pols.Count == 0) { Log.Info("Ninguna polilínea seleccionada está cerrada."); return; }
+                // Orden: por rótulo del lote (natural) si todos lo tienen; si no, de arriba abajo y de izquierda a derecha
+                if (pols.All(q => q.Lote.Length > 0))
+                    pols = pols.OrderBy(q => Regex.Replace(q.Lote, @"\d+", m => m.Value.PadLeft(8, '0')), StringComparer.OrdinalIgnoreCase).ToList();
+                else
+                    pols = pols.OrderByDescending(q => Math.Round(q.Pol.Centro.Y, 0)).ThenBy(q => q.Pol.Centro.X).ToList();
+                bool enLote = pols.Count > 1;
+                for (int i = 0; i < pols.Count; i++)
+                {
+                    var fi = Calcular(pols[i].Pol, i + 1, pols[i].Lote, enLote);
+                    Anotar(tr, fi);
+                    fichas.Add(fi);
+                }
                 tr.Commit();
             }
+            if (fichas.Count == 1) { _handle = fichas[0].Pol.Id.Handle.ToString(); _dibujo = Db.Filename; }
+            foreach (var fi in fichas)
+            {
+                try { CrearLayout(fi); }
+                catch (System.Exception ex) { Log.Info($"Lámina {fi.Lamina}: {ex.Message}"); }
+            }
+            P.EscalaPerimetrico = fichas[fichas.Count - 1].Escala; ConfigPlano.Guardar();
+            try { LayoutManager.Current.CurrentLayout = fichas[0].Lamina; } catch { }
+            Log.Info(fichas.Count == 1
+                ? $"Lámina {fichas[0].Lamina} generada: ISO {fichas[0].Formato}, 1/{fichas[0].Escala}, giro {fichas[0].Giro:0.##}°."
+                : $"{fichas.Count} láminas generadas ({fichas[0].Lamina} a {fichas[fichas.Count - 1].Lamina}). Use DWG To PDF o PUBLISH para trazarlas.");
+        }
 
-            string nombre = NombreLayout();
+        private static void CrearLayout(Ficha fi)
+        {
+            var g = Geometria(fi.Formato);
+            double f = g.F;
+            var pol = fi.Pol;
+            string nombre = fi.Lamina;
             var lm = LayoutManager.Current;
             object lcv = null;
             try { lcv = AcApp.GetSystemVariable("LAYOUTCREATEVIEWPORT"); AcApp.SetSystemVariable("LAYOUTCREATEVIEWPORT", 0); } catch { }
@@ -293,52 +465,168 @@ namespace VialPeru.Plugin.Topo
                 {
                     var layId = lm.CreateLayout(nombre);
                     var lay = (Layout)tr.GetObject(layId, OpenMode.ForWrite);
-                    modCartografia.ConfigurarPapelIso(lay, "ISO " + P.Formato);
+                    modCartografia.ConfigurarPapelIso(lay, "ISO " + fi.Formato);
                     var ps = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForWrite);
                     var capaVp = (LayerTableRecord)tr.GetObject(Capa(tr, CapaVp, 8), OpenMode.ForWrite);
                     capaVp.IsPlottable = false;
                     Capa(tr, CapaPapel, 7); Capa(tr, CapaMemb, 7);
 
                     // Marco
-                    var marco = Rectangulo(g.Marco.X, g.Marco.Y, g.Marco.Ancho, g.Marco.Alto);
-                    Agregar(tr, ps, marco, CapaPapel, MarcaLayout).LineWeight = LineWeight.LineWeight050;
+                    Agregar(tr, ps, Rectangulo(g.Marco.X, g.Marco.Y, g.Marco.Ancho, g.Marco.Alto), CapaPapel, MarcaLayout).LineWeight = LineWeight.LineWeight050;
                     Agregar(tr, ps, new Line(new Point3d(g.Col.X, g.Marco.Y, 0), new Point3d(g.Col.X, g.Marco.Sup, 0)), CapaPapel, MarcaLayout).LineWeight = LineWeight.LineWeight035;
 
                     // Viewport perimétrico
-                    Ventana(tr, ps, g.Vp, pol.Centro, P.EscalaPerimetrico, P.GiroPerimetrico);
+                    Ventana(tr, ps, g.Vp, pol.Centro, fi.Escala, fi.Giro);
                     Agregar(tr, ps, Rectangulo(g.Vp.X, g.Vp.Y, g.Vp.Ancho, g.Vp.Alto), CapaPapel, MarcaLayout).LineWeight = LineWeight.LineWeight035;
-                    if (P.GrillaPerimetrico.Activa) Grilla(tr, ps, g.Vp, pol.Centro, P.EscalaPerimetrico, P.GiroPerimetrico, P.GrillaPerimetrico, f);
-                    if (P.Norte) Norte(tr, ps, new Point2d(g.Vp.X + 12 * f, g.Vp.Sup - 16 * f), P.TamNorte * f, P.GiroPerimetrico);
-                    Titulo(tr, ps, new Point2d(g.Vp.X + 40 * f, g.Vp.Y + 11 * f), "PLANO PERIMÉTRICO", P.EscalaPerimetrico, f);
+                    if (P.GrillaPerimetrico.Activa) Grilla(tr, ps, g.Vp, pol.Centro, fi.Escala, fi.Giro, P.GrillaPerimetrico, f);
+                    if (P.Norte) Norte(tr, ps, Esquina(g.Vp, P.PosNortePerimetrico, P.TamNorte * f, f), P.TamNorte * f, fi.Giro);
+                    var pt = new Point2d(g.Vp.X + 40 * f, g.Vp.Y + 11 * f);
+                    if (P.PosNortePerimetrico == 2 && P.Norte) pt = new Point2d(g.Vp.Der - 40 * f, g.Vp.Y + 11 * f);
+                    Titulo(tr, ps, pt, "PLANO PERIMÉTRICO", fi.Escala, f);
+                    if (P.EscalaGrafica) BarraEscala(tr, ps, new Point2d(pt.X + (P.PosNortePerimetrico == 2 && P.Norte ? -95 : 38) * f, pt.Y - 2 * f), fi.Escala, f);
 
                     double ySig = g.Ub.Y;
                     if (P.Ubicacion)
                     {
-                        Ventana(tr, ps, g.Ub, pol.Centro, P.EscalaUbicacion, P.GiroUbicacion);
+                        int escU = P.EscalaUbicacion;
+                        if (P.UbicacionModo == 1)
+                        {
+                            MapaUbicacion(tr, ps, g.Ub, fi, f);
+                            Titulo(tr, ps, new Point2d(g.Ub.Centro.X, g.Ub.Y - 6 * f), "MAPA DE UBICACIÓN", 0, f);
+                        }
+                        else
+                        {
+                            var vu = Ventana(tr, ps, g.Ub, pol.Centro, escU, P.GiroUbicacion);
+                            if (P.CongelarAnotacionesEnUbicacion) Congelar(tr, vu, CapaCota, CapaAng, CapaVert, CapaEtiq);
+                            if (P.GrillaUbicacion.Activa) Grilla(tr, ps, g.Ub, pol.Centro, escU, P.GiroUbicacion, P.GrillaUbicacion, f);
+                            var (tw, th) = PlanoPerimetrico.TamanoGirado(pol.P, P.GiroUbicacion);
+                            double rc = Math.Max(5 * f, 0.75 * Math.Max(tw, th) * 1000.0 / escU);
+                            var cc = g.Ub.Centro;
+                            var cir = Agregar(tr, ps, new Circle(new Point3d(cc.X, cc.Y, 0), Vector3d.ZAxis, rc), CapaPapel, MarcaLayout);
+                            cir.Color = Aci(P.ColorAcento); cir.LineWeight = LineWeight.LineWeight050;
+                            Titulo(tr, ps, new Point2d(g.Ub.Centro.X, g.Ub.Y - 6 * f), "ESQUEMA DE UBICACIÓN", escU, f);
+                        }
                         Agregar(tr, ps, Rectangulo(g.Ub.X, g.Ub.Y, g.Ub.Ancho, g.Ub.Alto), CapaPapel, MarcaLayout).LineWeight = LineWeight.LineWeight035;
-                        if (P.GrillaUbicacion.Activa) Grilla(tr, ps, g.Ub, pol.Centro, P.EscalaUbicacion, P.GiroUbicacion, P.GrillaUbicacion, f);
-                        // Círculo que resalta el predio
-                        var (tw, th) = PlanoPerimetrico.TamanoGirado(pol.P, P.GiroUbicacion);
-                        double rc = Math.Max(5 * f, 0.75 * Math.Max(tw, th) * 1000.0 / P.EscalaUbicacion);
-                        var cc = g.Ub.Centro;
-                        var cir = Agregar(tr, ps, new Circle(new Point3d(cc.X, cc.Y, 0), Vector3d.ZAxis, rc), CapaPapel, MarcaLayout);
-                        cir.Color = Aci(P.ColorAcento); cir.LineWeight = LineWeight.LineWeight050;
-                        if (P.Norte) Norte(tr, ps, new Point2d(g.Ub.Der - 8 * f, g.Ub.Sup - 11 * f), P.TamNorte * 0.6 * f, P.GiroUbicacion);
-                        Titulo(tr, ps, new Point2d(g.Ub.Centro.X, g.Ub.Y - 6 * f), "ESQUEMA DE UBICACIÓN", P.EscalaUbicacion, f);
+                        if (P.Norte && P.NorteUbicacion)
+                            Norte(tr, ps, Esquina(g.Ub, P.PosNorteUbicacion, P.TamNorteUbicacion * f, f), P.TamNorteUbicacion * f, P.UbicacionModo == 1 ? 0 : P.GiroUbicacion);
                         ySig = g.Ub.Y - 15 * f;
                     }
 
-                    if (P.Membrete) Membrete(tr, ps, g, pol);
+                    if (P.Membrete) Membrete(tr, ps, g, fi);
                     if (P.Tabla) Cuadro(tr, ps, pol, new Point2d(g.Col.X + 2 * f, ySig - 2 * f), g.Col.Ancho - 4 * f, ySig - (P.Membrete ? g.Memb.Sup : g.Marco.Y) - 6 * f, f);
                     tr.Commit();
                 }
-                lm.CurrentLayout = nombre;
             }
             finally { try { if (lcv != null) AcApp.SetSystemVariable("LAYOUTCREATEVIEWPORT", lcv); } catch { } }
-            Log.Info($"Plano {nombre} generado: ISO {P.Formato}, perimétrico 1/{P.EscalaPerimetrico}, ubicación 1/{P.EscalaUbicacion}. Use DWG To PDF para trazar.");
         }
 
-        private static void Ventana(Transaction tr, BlockTableRecord ps, Caja c, (double X, double Y) centro, int escala, double giro)
+        /// <summary>Centro del norte en la esquina pedida del viewport (0 sup. izq., 1 sup. der., 2 inf. izq., 3 inf. der.).</summary>
+        private static Point2d Esquina(Caja c, int pos, double tam, double f)
+        {
+            double dx = tam * 0.5 + 5 * f, dy = tam * 0.75 + 4 * f;
+            bool der = pos == 1 || pos == 3, inf = pos >= 2;
+            return new Point2d(der ? c.Der - dx : c.X + dx, inf ? c.Y + dy + (pos == 2 ? 14 * f : 0) : c.Sup - dy);
+        }
+
+        private static void Congelar(Transaction tr, Viewport vp, params string[] capas)
+        {
+            var lt = (LayerTable)tr.GetObject(Db.LayerTableId, OpenMode.ForRead);
+            var ids = new ObjectIdCollection();
+            foreach (var c in capas) if (lt.Has(c)) ids.Add(lt[c]);
+            if (ids.Count > 0) try { vp.FreezeLayersInViewport(ids.GetEnumerator()); } catch { }
+        }
+
+        // ------------------------------ Escala gráfica ------------------------------
+        private static void BarraEscala(Transaction tr, BlockTableRecord ps, Point2d o, int escala, double f)
+        {
+            var (total, div) = LaminaCatastral.BarraEscala(escala, 50 * f);
+            double largo = total * 1000.0 / escala, h = 1.6 * f, paso = largo / div;
+            var arial = Arial(tr);
+            for (int i = 0; i < div; i++)
+            {
+                double x = o.X + i * paso;
+                var caja = new[] { new Point2d(x, o.Y), new Point2d(x + paso, o.Y), new Point2d(x + paso, o.Y + h), new Point2d(x, o.Y + h) };
+                if (i % 2 == 0) Achurar(tr, ps, caja, null, "SOLID", 1, 7, 0, CapaPapel, MarcaLayout);
+                Agregar(tr, ps, Rectangulo(x, o.Y, paso, h), CapaPapel, MarcaLayout);
+            }
+            string Fm(double v) => v.ToString(v % 1 == 0 ? "0" : "0.#", Inv);
+            Texto(tr, ps, "0", new Point3d(o.X, o.Y + h + 1.6 * f, 0), 1.6 * f, arial, CapaPapel, MarcaLayout);
+            Texto(tr, ps, Fm(total / 2), new Point3d(o.X + largo / 2, o.Y + h + 1.6 * f, 0), 1.6 * f, arial, CapaPapel, MarcaLayout);
+            Texto(tr, ps, Fm(total) + " m", new Point3d(o.X + largo, o.Y + h + 1.6 * f, 0), 1.6 * f, arial, CapaPapel, MarcaLayout);
+        }
+
+        // ------------------------------ Mapa del Perú ------------------------------
+        private static void MapaUbicacion(Transaction tr, BlockTableRecord ps, Caja c, Ficha fi, double f)
+        {
+            var arial = Arial(tr); var negra = ArialBlack(tr);
+            if (fi.Prov == null)
+            {
+                Texto(tr, ps, "Predio fuera de los límites del Perú", new Point3d(c.Centro.X, c.Centro.Y, 0), 2.2 * f, arial, CapaPapel, MarcaLayout);
+                Texto(tr, ps, "(revise la zona UTM en BR_TOPO)", new Point3d(c.Centro.X, c.Centro.Y - 4 * f, 0), 1.8 * f, arial, CapaPapel, MarcaLayout);
+                return;
+            }
+            Achurar(tr, ps, new[] { new Point2d(c.X, c.Y), new Point2d(c.Der, c.Y), new Point2d(c.Der, c.Sup), new Point2d(c.X, c.Sup) }, null, "SOLID", 1, 254, 0, CapaPapel, MarcaLayout);
+            double cosLat = Math.Cos(fi.Lat * Math.PI / 180);
+            List<Point2d> Proyectar(IEnumerable<(double X, double Y)> anillo, Func<double, double, Point2d> a) => anillo.Select(q => a(q.X, q.Y)).ToList();
+            Func<double, double, Point2d> Ajuste((double X0, double Y0, double X1, double Y1) caja, Caja zona, double margen)
+            {
+                double w = (caja.X1 - caja.X0) * cosLat, h = caja.Y1 - caja.Y0;
+                double k = Math.Min((zona.Ancho - 2 * margen) / Math.Max(w, 1e-9), (zona.Alto - 2 * margen) / Math.Max(h, 1e-9));
+                double ox = zona.Centro.X - k * w / 2, oy = zona.Centro.Y - k * h / 2;
+                return (lon, lat) => new Point2d(ox + (lon - caja.X0) * cosLat * k, oy + (lat - caja.Y0) * k);
+            }
+            void Contorno(List<Point2d> pts, short color, LineWeight lw)
+            {
+                if (pts.Count < 2) return;
+                var pl = new Polyline();
+                for (int i = 0; i < pts.Count; i++) pl.AddVertexAt(i, pts[i], 0, 0, 0);
+                pl.Closed = true;
+                var e = Agregar(tr, ps, pl, CapaPapel, MarcaLayout); e.Color = Aci(color); e.LineWeight = lw;
+            }
+
+            // Provincia con sus distritos; el distrito del predio resaltado
+            var zona = new Caja { X = c.X, Y = c.Y + 6 * f, Ancho = c.Ancho, Alto = c.Alto - 12 * f };
+            var a = Ajuste(fi.Prov.Caja, zona, 3 * f);
+            foreach (var d in MapaPeru.Hijos(fi.Prov))
+            {
+                bool este = fi.Dist != null && d.Codigo == fi.Dist.Codigo;
+                foreach (var an in d.Anillos)
+                {
+                    var pts = Proyectar(an, a);
+                    if (este && pts.Count > 2) Achurar(tr, ps, pts, null, "SOLID", 1, 51, 30, CapaPapel, MarcaLayout);
+                    Contorno(pts, este ? P.ColorAcento : (short)8, este ? LineWeight.LineWeight035 : LineWeight.LineWeight013);
+                }
+                if (este)
+                {
+                    var an0 = d.Anillos.OrderByDescending(q => q.Count).First();
+                    var pc = a(an0.Average(q => q.X), an0.Average(q => q.Y));
+                    Texto(tr, ps, d.Nombre, new Point3d(pc.X, pc.Y - 3.5 * f, 0), 1.6 * f, negra, CapaPapel, MarcaLayout);
+                }
+            }
+            foreach (var an in fi.Prov.Anillos) Contorno(Proyectar(an, a), 7, LineWeight.LineWeight050);
+            var pp = a(fi.Lon, fi.Lat);
+            AchurarCirculo(tr, ps, pp, 1.2 * f, 1, CapaPapel, MarcaLayout);
+            Agregar(tr, ps, new Circle(new Point3d(pp.X, pp.Y, 0), Vector3d.ZAxis, 2.6 * f), CapaPapel, MarcaLayout).Color = Aci(1);
+            Texto(tr, ps, "PROVINCIA DE " + fi.Prov.Nombre, new Point3d(c.Centro.X, c.Sup - 3.5 * f, 0), 2.0 * f, negra, CapaPapel, MarcaLayout);
+            if (fi.Dep != null) Texto(tr, ps, "DEPARTAMENTO DE " + fi.Dep.Nombre, new Point3d(c.Centro.X, c.Y + 3 * f, 0), 1.6 * f, arial, CapaPapel, MarcaLayout);
+
+            // Recuadro: departamento con la provincia resaltada
+            if (fi.Dep != null)
+            {
+                var ins = new Caja { X = c.X + 1.5 * f, Y = c.Y + 6 * f, Ancho = c.Ancho * 0.3, Alto = c.Alto * 0.34 };
+                Achurar(tr, ps, new[] { new Point2d(ins.X, ins.Y), new Point2d(ins.Der, ins.Y), new Point2d(ins.Der, ins.Sup), new Point2d(ins.X, ins.Sup) }, null, "SOLID", 1, 255, 0, CapaPapel, MarcaLayout);
+                Agregar(tr, ps, Rectangulo(ins.X, ins.Y, ins.Ancho, ins.Alto), CapaPapel, MarcaLayout);
+                var b = Ajuste(fi.Dep.Caja, ins, 1.5 * f);
+                foreach (var an in fi.Prov.Anillos)
+                {
+                    var pts = Proyectar(an, b);
+                    if (pts.Count > 2) Achurar(tr, ps, pts, null, "SOLID", 1, P.ColorAcento, 20, CapaPapel, MarcaLayout);
+                }
+                foreach (var an in fi.Dep.Anillos) Contorno(Proyectar(an, b), 7, LineWeight.LineWeight025);
+            }
+        }
+
+        private static Viewport Ventana(Transaction tr, BlockTableRecord ps, Caja c, (double X, double Y) centro, int escala, double giro)
         {
             var vp = new Viewport { CenterPoint = new Point3d(c.Centro.X, c.Centro.Y, 0), Width = c.Ancho, Height = c.Alto };
             Agregar(tr, ps, vp, CapaVp);
@@ -349,6 +637,7 @@ namespace VialPeru.Plugin.Topo
             vp.TwistAngle = giro * Math.PI / 180.0;
             vp.CustomScale = 1000.0 / escala;
             vp.Locked = true;
+            return vp;
         }
 
         // ------------------------------ Grilla ------------------------------
@@ -405,19 +694,22 @@ namespace VialPeru.Plugin.Topo
         // ------------------------------ Norte ------------------------------
         private static void Norte(Transaction tr, BlockTableRecord ps, Point2d c, double tam, double giro)
         {
+            // El norte del modelo (0, 1) se ve en el papel girado con la vista (TwistAngle)
             double a = giro * Math.PI / 180.0;
-            Point2d R(double x, double y) => new Point2d(c.X + x * Math.Cos(a) - y * Math.Sin(a), c.Y + x * Math.Sin(a) + y * Math.Cos(a));
-            double r = tam / 2;
-            Agregar(tr, ps, new Circle(new Point3d(c.X, c.Y, 0), Vector3d.ZAxis, r * 0.55), CapaPapel, MarcaLayout);
-            var izq = new List<Point2d> { R(0, r), R(-r * 0.28, -r * 0.6), R(0, -r * 0.3) };
-            var der = new List<Point2d> { R(0, r), R(r * 0.28, -r * 0.6), R(0, -r * 0.3) };
-            Achurar(tr, ps, izq, null, "SOLID", 1, 7, 0, CapaPapel, MarcaLayout);
-            var pl = new Polyline();
-            for (int i = 0; i < der.Count; i++) pl.AddVertexAt(i, der[i], 0, 0, 0);
-            pl.Closed = true;
-            Agregar(tr, ps, pl, CapaPapel, MarcaLayout);
-            var pn = R(0, r + tam * 0.18);
-            Texto(tr, ps, "N", new Point3d(pn.X, pn.Y, 0), tam * 0.22, ArialBlack(tr), CapaPapel, MarcaLayout, a);
+            Point2d R((double X, double Y) q) => new Point2d(c.X + tam * (q.X * Math.Cos(a) - q.Y * Math.Sin(a)), c.Y + tam * (q.X * Math.Sin(a) + q.Y * Math.Cos(a)));
+            var forma = Nortes.Forma(P.EstiloNorte);
+            short col = P.ColorNorte;
+            foreach (var r in forma.Rellenos)
+                if (r.Count >= 3) Achurar(tr, ps, r.Select(R).ToList(), null, "SOLID", 1, col, 0, CapaPapel, MarcaLayout);
+            foreach (var l in forma.Lineas)
+            {
+                if (l.Count < 2) continue;
+                var pl = new Polyline();
+                for (int i = 0; i < l.Count; i++) pl.AddVertexAt(i, R(l[i]), 0, 0, 0);
+                var e = Agregar(tr, ps, pl, CapaPapel, MarcaLayout); e.Color = Aci(col); e.LineWeight = LineWeight.LineWeight025;
+            }
+            var pn = R(forma.PosN);
+            Texto(tr, ps, "N", new Point3d(pn.X, pn.Y, 0), tam * 0.16, ArialBlack(tr), CapaPapel, MarcaLayout, a).Color = Aci(col);
         }
 
         // ------------------------------ Títulos ------------------------------
@@ -428,7 +720,7 @@ namespace VialPeru.Plugin.Topo
             var pts = v.Select(q => new Point2d(c.X + q.Item1, c.Y + q.Item2)).ToList();
             Achurar(tr, ps, pts, null, "SOLID", 1, P.ColorAcento, 0, CapaPapel, MarcaLayout);
             Texto(tr, ps, texto, new Point3d(c.X, c.Y, 0), h, ArialBlack(tr), CapaPapel, MarcaLayout).Color = Aci(255);
-            Texto(tr, ps, "ESCALA: 1/" + escala.ToString(Inv), new Point3d(c.X, c.Y - alto / 2 - h * 0.9, 0), h * 0.7, ArialBlack(tr), CapaPapel, MarcaLayout);
+            if (escala > 0) Texto(tr, ps, "ESCALA: 1/" + escala.ToString(Inv), new Point3d(c.X, c.Y - alto / 2 - h * 0.9, 0), h * 0.7, ArialBlack(tr), CapaPapel, MarcaLayout);
         }
 
         // ------------------------------ Cuadro de datos técnicos ------------------------------
@@ -476,7 +768,7 @@ namespace VialPeru.Plugin.Topo
         }
 
         // ------------------------------ Membrete ------------------------------
-        private static void Membrete(Transaction tr, BlockTableRecord ps, Hoja g, Poligono pol)
+        private static void Membrete(Transaction tr, BlockTableRecord ps, Hoja g, Ficha fi)
         {
             double f = g.F, x = g.Memb.X, w = g.Memb.Ancho;
             var arial = Arial(tr); var negra = ArialBlack(tr);
@@ -508,20 +800,20 @@ namespace VialPeru.Plugin.Topo
             double Fila(int i) { y -= alt[i] * f; return y; }
             Celda(x, Fila(0), w, alt[0] * f, "PROPIETARIO:", V(P.Propietario, t.Propietario).ToUpperInvariant(), 3.4 * f, P.ColorPrincipal, 255);
             Celda(x, Fila(1), w, alt[1] * f, "PROYECTO:", V(P.Proyecto, t.Proyecto).ToUpperInvariant(), 3.0 * f);
-            Celda(x, Fila(2), w, alt[2] * f, "PLANO:", (P.Plano ?? "").ToUpperInvariant(), 3.0 * f);
+            Celda(x, Fila(2), w, alt[2] * f, "PLANO:", Campos(P.Plano, fi).ToUpperInvariant(), 3.0 * f);
             Fila(3);
-            Celda(x, y, w / 3, alt[3] * f, "REGIÓN:", V(P.Region, t.Departamento).ToUpperInvariant(), 2.2 * f, -1, 7, false);
-            Celda(x + w / 3, y, w / 3, alt[3] * f, "PROVINCIA:", V(P.Provincia, t.Provincia).ToUpperInvariant(), 2.2 * f, -1, 7, false);
-            Celda(x + 2 * w / 3, y, w / 3, alt[3] * f, "DISTRITO:", V(P.Distrito, t.Distrito).ToUpperInvariant(), 2.2 * f, -1, 7, false);
-            Celda(x, Fila(4), w, alt[4] * f, "DIRECCIÓN:", (P.Direccion ?? "").ToUpperInvariant(), 2.2 * f, -1, 7, false);
+            Celda(x, y, w / 3, alt[3] * f, "REGIÓN:", fi.Region.ToUpperInvariant(), 2.2 * f, -1, 7, false);
+            Celda(x + w / 3, y, w / 3, alt[3] * f, "PROVINCIA:", fi.Provincia.ToUpperInvariant(), 2.2 * f, -1, 7, false);
+            Celda(x + 2 * w / 3, y, w / 3, alt[3] * f, "DISTRITO:", fi.Distrito.ToUpperInvariant(), 2.2 * f, -1, 7, false);
+            Celda(x, Fila(4), w, alt[4] * f, "DIRECCIÓN:", Campos(P.Direccion, fi).ToUpperInvariant(), 2.2 * f, -1, 7, false);
             double yProf = Fila(5), yForm = Fila(6);
             double wl = w * 0.28;
             Celda(x, yProf, (w - wl) * 0.62, alt[5] * f, "PROFESIONAL:", V(P.Profesional, t.Profesional).ToUpperInvariant(), 2.2 * f, -1, 7, false);
-            Celda(x + (w - wl) * 0.62, yProf, (w - wl) * 0.38, alt[5] * f, "UBIGEO:", P.Ubigeo ?? "", 2.2 * f, -1, 7, false);
-            Celda(x, yForm, (w - wl) / 3, alt[6] * f, "FORMATO:", P.Formato, 2.2 * f, -1, 7, false);
+            Celda(x + (w - wl) * 0.62, yProf, (w - wl) * 0.38, alt[5] * f, "UBIGEO:", fi.Ubigeo ?? "", 2.2 * f, -1, 7, false);
+            Celda(x, yForm, (w - wl) / 3, alt[6] * f, "FORMATO:", fi.Formato, 2.2 * f, -1, 7, false);
             Celda(x + (w - wl) / 3, yForm, (w - wl) / 3, alt[6] * f, "ESCALA:", "INDICADA", 2.2 * f, -1, 7, false);
             Celda(x + 2 * (w - wl) / 3, yForm, (w - wl) / 3, alt[6] * f, "FECHA:", fecha, 2.2 * f, -1, 7, false);
-            Celda(x + w - wl, yForm, wl, (alt[5] + alt[6]) * f, "LÁMINA:", NombreLayout(), 7.0 * f, P.ColorAcento, 255);
+            Celda(x + w - wl, yForm, wl, (alt[5] + alt[6]) * f, "LÁMINA:", fi.Lamina, 7.0 * f, P.ColorAcento, 255);
         }
 
         // =====================================================================

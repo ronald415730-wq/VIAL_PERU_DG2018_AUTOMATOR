@@ -37,7 +37,13 @@ namespace VialPeru.Plugin.Topo
     public sealed class ConfigPlano
     {
         // ------------------------------ Plano ------------------------------
+        /// <summary>A3, A2, A1 o AUTO (la hoja más pequeña donde el predio entra a escala ≤ EscalaMaxima).</summary>
         public string Formato { get; set; } = "A3";
+        public int EscalaMaxima { get; set; } = 1000;
+        /// <summary>Gira la vista para que el lado largo del predio quede horizontal (rectángulo de área mínima).</summary>
+        public bool GiroAutomatico { get; set; }
+        /// <summary>Lote por lote: nombre del layout = prefijo de la lámina + correlativo (PU-01, PU-02…).</summary>
+        public bool UsarRotuloLote { get; set; } = true;
         public int EscalaPerimetrico { get; set; } = 200;
         public int EscalaUbicacion { get; set; } = 1500;
         public bool AjustarAlPoligono { get; set; } = true;
@@ -45,6 +51,12 @@ namespace VialPeru.Plugin.Topo
         public short ColorPrincipal { get; set; } = 5;     // azul del membrete y cuadros
         public short ColorAcento { get; set; } = 1;        // rojo de títulos y lámina
         public bool Ubicacion { get; set; } = true;
+        /// <summary>0 = viewport del dibujo a la escala de ubicación; 1 = mapa del Perú (provincia y distritos, INEI).</summary>
+        public int UbicacionModo { get; set; }
+        /// <summary>Completa región, provincia, distrito y ubigeo del membrete con el mapa del Perú si están vacíos.</summary>
+        public bool UbicacionAutomatica { get; set; } = true;
+        public bool CongelarAnotacionesEnUbicacion { get; set; } = true;
+        public bool EscalaGrafica { get; set; } = true;
 
         // ------------------------------ Polígono ------------------------------
         public bool Vertices { get; set; } = true;
@@ -98,7 +110,15 @@ namespace VialPeru.Plugin.Topo
         public bool Norte { get; set; } = true;
         public double GiroPerimetrico { get; set; }
         public double GiroUbicacion { get; set; }
-        public double TamNorte { get; set; } = 12;
+        public double TamNorte { get; set; } = 18;
+        /// <summary>0 flecha, 1 estrella, 2 mono de Nasca, 3 colibrí de Nasca.</summary>
+        public int EstiloNorte { get; set; }
+        public short ColorNorte { get; set; } = 7;
+        /// <summary>Esquina: 0 sup. izq., 1 sup. der., 2 inf. izq., 3 inf. der.</summary>
+        public int PosNortePerimetrico { get; set; }
+        public bool NorteUbicacion { get; set; } = true;
+        public double TamNorteUbicacion { get; set; } = 10;
+        public int PosNorteUbicacion { get; set; } = 1;
 
         // ------------------------------ Membrete ------------------------------
         public bool Membrete { get; set; } = true;

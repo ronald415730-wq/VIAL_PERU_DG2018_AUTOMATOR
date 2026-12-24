@@ -39,6 +39,7 @@ La licencia se pide la primera vez. La clave se escribe oculta y no se muestra e
 | | `MEMBRETE` | Marco ISO A0 a A4 con membrete CIP a escala |
 | | `AUTOLAYOUT` | Layout automático: papel ISO, marco y ventana a escala |
 | | `PLANOPERIMETRICO` | Plano perimétrico y de ubicación A3-A2-A1: anotación del predio, grilla, norte, cuadro técnico y membrete |
+| `LAMINAAUTO` | Láminas automáticas: seleccione los predios (o una capa) y crea una lámina por predio con grilla, norte, cuadro, ubicación y membrete |
 | 3. GNSS, Google Earth y Memorias Word | `IMPORTCSV` | Importar puntos de campo (PNEZD, PENZD, ...): puntos COGO en Civil 3D, puntos con textos en AutoCAD |
 | | `EXPORTGNSS` | Exportar puntos para la colectora (PENZD, PNEZD o lat/lon) |
 | | `EXPORTKML` | Exportar poligonales y puntos a Google Earth |

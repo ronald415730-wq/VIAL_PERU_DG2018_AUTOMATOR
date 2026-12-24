@@ -59,6 +59,8 @@ namespace VialPeru.Plugin.Topo
                     "Marco ISO A0 a A4 con membrete del profesional (Reg. CIP) a escala en el modelo."),
                 new ComandoTopo("AUTOLAYOUT", "Crear Layout Automático con Viewport", "Layout\nAuto",
                     "Crea el layout con papel ISO (DWG To PDF), el marco con membrete y la ventana a escala, bloqueada."),
+                new ComandoTopo("LAMINAAUTO", "Láminas automáticas por lote", "Láminas\nauto",
+                    "Seleccione uno o varios predios (o toda una capa) y genera una lámina por predio con las opciones del plano perimétrico: formato y escala automáticos, giro de mejor ajuste, grilla, norte, cuadro técnico, ubicación (viewport o mapa del Perú con ubigeo) y membrete."),
                 new ComandoTopo("PLANOPERIMETRICO", "Plano Perimétrico A3-A2-A1", "Plano\nperimétrico",
                     "Ventana para el plano perimétrico y de ubicación: vértices, marcadores, cotas, ángulos y hatch del predio; layout A3/A2/A1 con viewports girables, grilla de coordenadas, norte, cuadro de datos técnicos (3 formatos), membrete editable, centroide y leyenda.")),
             new GrupoTopo(3, "GNSS, Google Earth y Memorias Word",
