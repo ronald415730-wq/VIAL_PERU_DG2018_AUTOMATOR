@@ -17,7 +17,7 @@
                     FriendlyVersion="1.5.0"
                     ProductCode="{D51AAD31-93EE-469C-9C79-63FE913ECA66}"
                     UpgradeCode="{0520EAAD-1C32-4A60-A9E8-349D998BDCED}"
-                    HelpFile="./Contents/LEEME.md">
+                    HelpFile="./Contents/Manual_BIM_ROMS.html">
   <CompanyDetails Name="BIM_ROMS" />
 
   <!-- 2024: BIM_ROMS Topografía en AutoCAD 2024 y todos sus verticales (incluye Civil 3D 2024) -->

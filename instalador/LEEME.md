@@ -2,6 +2,8 @@
 
 BIM_ROMS · Ing. Ronald Muro Sandoval
 
+> **Manual completo:** abra `Manual_BIM_ROMS.html` (doble clic, se ve en cualquier navegador). Tiene índice, buscador de comandos e imágenes. Después de instalar también queda en `%APPDATA%\Autodesk\ApplicationPlugins\BIM_ROMS_C3D.bundle\Contents\`.
+
 ## Instalar
 
 1. Cierre AutoCAD y Civil 3D.

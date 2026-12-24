@@ -34,6 +34,9 @@ cp "$RAIZ/vba/BIM_ROMS_TOPOGRAFIA_POLIGONA/src/"* "$RAIZ/vba/BIM_ROMS_TOPOGRAFIA
 cp "$INS/PackageContents.xml" "$BUNDLE/"
 cp "$INS/LEEME.md" "$BUNDLE/Contents/LEEME.md"
 cp "$INS/LEEME.md" "$PAQ/LEEME.md"
+# Manual de usuario en HTML: junto a los .bat y dentro del bundle (ayuda del plugin)
+cp "$RAIZ/docs/Manual_BIM_ROMS.html" "$PAQ/Manual_BIM_ROMS.html"
+cp "$RAIZ/docs/Manual_BIM_ROMS.html" "$BUNDLE/Contents/Manual_BIM_ROMS.html"
 cp "$INS/BIM_ROMS_C3D_Instalador.bat" "$INS/Instalar_BIM_ROMS_C3D.bat" "$INS/Reinstalar_BIM_ROMS_C3D.bat" "$INS/Desinstalar_BIM_ROMS_C3D.bat" "$INS/Gestor_BIM_ROMS_C3D.ps1" "$PAQ/"
 # Windows PowerShell 5.1 necesita UTF-8 con BOM para mostrar bien las tildes
 for f in Instalar.ps1 Desinstalar.ps1; do
