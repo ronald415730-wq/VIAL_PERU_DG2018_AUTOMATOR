@@ -34,7 +34,7 @@
 
   <!-- Nada de las carpetas de verificación, pruebas, salidas ni el bundle -->
   <ItemGroup>
-    <Compile Remove="verificacion\**;pruebas\**;bin\**;obj\**;BIM_ROMS_SANEA.bundle\**;Instalador\**;docs\**;Compat\**" />
+    <Compile Remove="ParchesSanea\**;verificacion\**;pruebas\**;bin\**;obj\**;BIM_ROMS_SANEA.bundle\**;Instalador\**;docs\**;Compat\**" />
     <None Remove="verificacion\**;pruebas\**;bin\**;obj\**" />
     <EmbeddedResource Remove="verificacion\**;pruebas\**;bin\**;obj\**" />
     <Page Remove="UI\Views\EnlamineMembretesWindow.xaml" />

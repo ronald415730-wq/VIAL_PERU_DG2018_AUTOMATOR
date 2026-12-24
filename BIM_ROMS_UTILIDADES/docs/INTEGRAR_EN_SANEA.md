@@ -44,21 +44,8 @@ Haga lo siguiente:
 
 ## Arreglo de la ventana "BR_TOPO | Configuración global" (texto blanco sobre fondo blanco)
 
-En el tema oscuro, los `ComboBox` heredan `Foreground="White"`, pero la plantilla de WPF dibuja la caja y la lista en blanco. Agregue esto a los `Resources` de esa ventana:
+La ventana es `FormOpciones`, en `Interfaz/Ventanas.cs` de SANEA (WinForms). La versión corregida está en `ParchesSanea/Interfaz/Ventanas.cs`, y el detalle en `ParchesSanea/LEEME.md`:
 
-```xml
-<Style TargetType="ComboBox">
-  <Setter Property="Foreground" Value="#111827"/>
-  <Setter Property="Background" Value="#F9FAFB"/>
-</Style>
-<Style TargetType="ComboBoxItem">
-  <Setter Property="Foreground" Value="#111827"/>
-  <Setter Property="Background" Value="#FFFFFF"/>
-</Style>
-<Style TargetType="TextBox">
-  <Setter Property="Foreground" Value="#111827"/>
-  <Setter Property="Background" Value="#F9FAFB"/>
-</Style>
-```
-
-La ventana nueva del Enlamine ya usa estos estilos. El código fuente de esa ventana de BR_TOPO no estaba en Drive ni en el repositorio, por eso el arreglo queda indicado aquí.
+- desplegables dibujados a mano, con fondo oscuro y texto claro, en todas las ventanas de opciones;
+- deslizador de transparencia de la ventana;
+- nuevo control `Deslizador` para opciones numéricas.
